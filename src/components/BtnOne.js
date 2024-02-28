@@ -1,19 +1,21 @@
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacity } from 'react-native';
 import { colors_ } from '../staticData/ColorStyle';
+import { lblSize } from '../staticData/SizeStyle';
 
-const App = ({ label, onClick }) => {
+const App = ({txtColor=colors_.color_white, label, onClick, h = 40, mb = 0, bgColor = colors_.color_btnok }) => {
 
   const styleLabel = StyleSheet.create({
-    size: 12,
-    color: colors_.color_white,
+      fontSize: lblSize.labelSizeSmX,
+    color: txtColor,
   })
 
   const styleTouch = StyleSheet.create({
-    height: 40,
-    width: '80%',
-    borderRadius: 20,
-    backgroundColor: colors_.color_btnok,
+    height: h,
+    marginBottom: mb,
+    width: '100%',
+    borderRadius: 48,
+    backgroundColor: bgColor,
     justifyContent: 'center',
     alignItems: 'center'
   })

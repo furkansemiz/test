@@ -3,14 +3,15 @@ import { StyleSheet, TouchableOpacity, View } from 'react-native'
 import ModalDropdown from 'react-native-modal-dropdown';
 import { colors_ } from "../staticData/ColorStyle";
 import { imageup } from "../staticData/ImagePath";
+import { lblSize } from "../staticData/SizeStyle";
 
-const App = ({ data, onChange, dropStyle, touchStyle,dropContainerStyle }) => {
+const App = ({ mb = 0, img = imageup({ width: 30, height: 30 }), data, onChange, dropStyle, touchStyle, dropContainerStyle }) => {
 
     return <>
-        <TouchableOpacity style={{ ...style_.touchable, ...touchStyle, justifyContent: 'flex-end' }}>
+        <TouchableOpacity style={{ ...style_.touchable, ...touchStyle, marginBottom: mb, justifyContent: 'flex-end' }}>
 
-            <View style={{ position: 'absolute',paddingRight:10 }}>
-                {imageup({ width: 30, height: 30 })}
+            <View style={{ position: 'absolute', paddingRight: 10 }}>
+                {img}
             </View>
 
             <ModalDropdown
@@ -28,8 +29,8 @@ const App = ({ data, onChange, dropStyle, touchStyle,dropContainerStyle }) => {
 
 const style_ = StyleSheet.create({
     touchable: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderRadius: 5, borderColor: colors_.color_silver_bold, borderWidth: 1, height: 35 },
-    text: { left: 10, fontSize: 16, color: colors_.color_label_silver, },
-    dropdownText: { fontSize: 14, color: colors_.color_label_silver },
+    text: { left: 10, fontSize: lblSize.labelSizeMd, color: colors_.color_label_silver, },
+    dropdownText: { fontSize: lblSize.labelSizeSmX, color: colors_.color_label_silver },
 
 })
 export default App

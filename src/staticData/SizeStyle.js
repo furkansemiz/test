@@ -6,7 +6,8 @@ const btnSize = {
 }
 
 const lblSize = {
-    labelSizeSm: 14,
+    labelSizeSm: 12,
+    labelSizeSmX: 14,
     labelSizeMd: 16,
     labelSizeLg: 18,
 }

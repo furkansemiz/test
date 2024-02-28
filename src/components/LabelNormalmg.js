@@ -2,6 +2,7 @@ import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { colors_ } from '../staticData/ColorStyle';
 import { imagedots } from '../staticData/ImagePath';
+import { lblSize } from '../staticData/SizeStyle';
 
 const App = ({ img, label1 }) => {
 
@@ -19,7 +20,7 @@ const App = ({ img, label1 }) => {
     },
     label: {
       marginLeft:5,
-      fontSize: 10,
+      fontSize: lblSize.labelSizeSm,
       color: colors_.color_white,
       fontWeight: 'bold',
       textAlign: 'left',

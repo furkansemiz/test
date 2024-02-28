@@ -2,11 +2,12 @@ import React from 'react';
 import { StyleSheet, Text, TouchableOpacity } from 'react-native';
 import { colors_ } from '../staticData/ColorStyle';
 import { imageright } from '../staticData/ImagePath';
+import { lblSize } from '../staticData/SizeStyle';
 
 const App = ({ label, onClick }) => {
 
   const styleLabel = StyleSheet.create({
-    fontSize: 10,
+    fontSize: lblSize.labelSizeSm,
     color: colors_.color_white,
   })
 
@@ -15,8 +16,8 @@ const App = ({ label, onClick }) => {
     width: '30%',
     backgroundColor: colors_.color_btnok,
     alignItems: 'center',
-    borderTopLeftRadius: 15,
-    borderBottomRightRadius: 15,
+    borderTopLeftRadius: 10,
+    borderBottomRightRadius: 5,
     flexDirection: 'row',
     justifyContent: 'space-evenly'
   })

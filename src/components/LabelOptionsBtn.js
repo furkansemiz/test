@@ -2,8 +2,9 @@ import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { colors_ } from '../staticData/ColorStyle';
 import { imagecheck, imageclose, imagedots } from '../staticData/ImagePath';
+import { lblSize } from '../staticData/SizeStyle';
 
-const App = ({ label1, onClickYes, onClickNo }) => {
+const App = ({ label1, onClickYes, onClickNo}) => {
 
   const style_ = StyleSheet.create({
     touch: {
@@ -14,21 +15,23 @@ const App = ({ label1, onClickYes, onClickNo }) => {
       borderRadius: 5,
     },
     view: {
-      width: '90%',
+      marginBottom: 20,
+      width: '100%',
       alignItems: 'center',
       flexDirection: 'row',
       justifyContent: 'space-between'
     },
     label: {
-      fontSize: 10,
+      opacity: 0.7,
+      fontSize: lblSize.labelSizeSm,
       color: colors_.color_white,
       textAlign: 'left',
       color: colors_.color_lbl1
     },
     btnView: {
-      width: 80,
+      width: 70,
       flexDirection: 'row',
-      justifyContent: 'space-around',
+      justifyContent: 'space-between',
       alignItems: 'center'
     }
   })
@@ -36,11 +39,11 @@ const App = ({ label1, onClickYes, onClickNo }) => {
   return <>
     <View style={{ ...style_.view }}>
       <Text style={{ ...style_.label }}>{label1}</Text>
-      <View style={{ ...style_.btnView}}>
-        <TouchableOpacity style={{ ...style_.touch, borderColor: colors_.color_green, borderWidth: 1, backgroundColor: colors_.color_yellow }} onPress={() => onClickYes()}>
+      <View style={{ ...style_.btnView }}>
+        <TouchableOpacity style={{ ...style_.touch, borderColor: colors_.color_green, borderWidth: 0.7, backgroundColor: colors_.color_green2 }} onPress={() => onClickYes()}>
           {imagecheck()}
         </TouchableOpacity>
-        <TouchableOpacity style={{ ...style_.touch, borderColor: colors_.color_silver_bold, borderWidth: 1, backgroundColor: colors_.color_orange }} onPress={() => onClickNo()}>
+        <TouchableOpacity style={{ ...style_.touch, borderColor: colors_.color_orange, borderWidth: 0.7, backgroundColor: colors_.color_orange_light }} onPress={() => onClickNo()}>
           {imageclose()}
         </TouchableOpacity>
       </View>

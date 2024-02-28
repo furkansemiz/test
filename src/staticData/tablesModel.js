@@ -31,11 +31,13 @@ export const drawerName = {
 
 export const drawerLabel = {
     OdemeListesi: "ÖdemeListesi",
+    Detay: "Detay",
+    Onayla: "Onaylama Yap",
     Kullanicilar: "Kullanıcılar",
     Firmalar: "Firmalar",
     Santiyeler: "Şantiyeler",
     MasrafDep: "Masraf Departmanı",
-    MasrafMer: "Masraf Merkezleri",
+    MasrafMer: "Masraf Merkezi",
     Login:"Login",
     Exit: "Çıkış",
 }

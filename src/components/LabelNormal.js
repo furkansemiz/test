@@ -1,18 +1,21 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { colors_ } from '../staticData/ColorStyle';
+import { lblSize } from '../staticData/SizeStyle';
 
-const App = ({ label1 }) => {
+const App = ({ mb = 0, label1, fontsize = 12, cb = colors_.color_black, fw = 'bold', op = 1}) => {
 
   const styleLabel = StyleSheet.create({
-    fontSize: 12,
+    marginBottom: mb,
+    fontSize: lblSize.labelSizeSm,
     textAlign: 'left',
-    fontWeight: 'bold',
-    color: colors_.color_black
+    fontWeight: fw,
+    color: cb,
+    opacity: op
   })
 
   const styleView = StyleSheet.create({
-    width: '90%',
+    width: '100%',
     alignItems: 'center',
     flexDirection: 'row',
     justifyContent: 'flex-start'
@@ -20,7 +23,7 @@ const App = ({ label1 }) => {
 
   return <>
     <View style={{ ...styleView }}>
-      <Text style={{ ...styleLabel }}>{label1}</Text>
+      <Text style={{ ...styleLabel, fontSize: fontsize }}>{label1}</Text>
     </View>
   </>
 }

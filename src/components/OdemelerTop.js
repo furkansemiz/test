@@ -1,11 +1,12 @@
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { colors_ } from '../staticData/ColorStyle';
+import { lblSize } from '../staticData/SizeStyle';
 
 const App = ({ a_, b_, c_, d_, ca_, cb_, cc_, cd_ }) => {
 
   const styleLabel = StyleSheet.create({
-    fontSize: 12,
+    fontSize: lblSize.labelSizeSm,
     color: colors_.color_lbl1,
     opacity: 0.6,
   })

@@ -2,6 +2,7 @@ import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { colors_ } from '../staticData/ColorStyle';
 import { imagedots } from '../staticData/ImagePath';
+import { lblSize } from '../staticData/SizeStyle';
 
 const App = ({ img, label1, onClick }) => {
 
@@ -12,14 +13,14 @@ const App = ({ img, label1, onClick }) => {
       alignItems: 'center'
     },
     view: {
-      width: '90%',
+      width: '100%',
       alignItems: 'center',
       flexDirection: 'row',
       justifyContent: 'space-between'
     },
     label: {
       marginLeft:5,
-      fontSize: 10,
+      fontSize: lblSize.labelSizeSmX,
       color: colors_.color_white,
       fontWeight: 'bold',
       textAlign: 'left',
@@ -34,7 +35,7 @@ const App = ({ img, label1, onClick }) => {
   })
 
   return <>
-    <View style={{ ...style_.view }}>
+    <View style={{ ...style_.view,marginBottom:10 }}>
       <View style={{...style_.viewParent}}>
         {img}
         <Text style={{ ...style_.label }}>{label1}</Text>
