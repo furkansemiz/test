@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, AppState, FlatList, Modal, ScrollView } from 'react-native';
+import { View, StyleSheet, FlatList, Modal, ScrollView, Platform, Dimensions } from 'react-native';
 import LActionBar from "../components/LActionBar";
 import LActionBarDetails from "../components/LActionBarDetails";
 
@@ -7,296 +7,275 @@ import Prp from "../components/Prp";
 import { drawerLabel } from '../staticData/tablesModel';
 import { lang_ } from '../staticData/tr';
 import { useSelector } from 'react-redux';
-import OdemelerTop from "../components/OdemelerTop";
 import InputBoxSearch from "../components/InputBoxSearch";
-import { imageattach, imagecalendar, imagefirma, imagekullanici, imagesantiye, imagesearch } from '../staticData/ImagePath';
+import { imagesantiye, imagesearch } from '../staticData/ImagePath';
 import LCard from "../components/LCard";
 import LabelNormalTwo from "../components/LabelNormalTwo";
 import LabelNormal from "../components/LabelNormal";
-import LabelDetails from "../components/LabelDetails";
 import LabelDetailsImg from "../components/LabelDetailsImg";
+import DataNull from "../components/DataNull";
 
-import BtnTwo from "../components/BtnTwo";
 import BtnOne from "../components/BtnOne";
-import LabelOptionsBtn from "../components/LabelOptionsBtn";
 import ModalYesNo from "../components/ModalYesNo";
 import ModalUpdDel from "../components/ModalUpdDel";
 import ModalAlert from "../components/ModalAlert";
 import DropdownP from "../components/DropdownP";
 import InputBoxNormal from "../components/InputBoxNormal";
 
-import { dataPaymentMounth } from '../staticData/StaticVariableMethod';
-
 import { colors_ } from '../staticData/ColorStyle';
-import { line } from '../components/Line';
-import { Image } from 'react-native';
+import { compBorder, compOpacity, lblSize } from '../staticData/SizeStyle';
+import { getFieldId, getFieldName, getObjectToArray, getSantiyeAll, setDellGlobal, setSantiyeAdd } from '../config/ApiHelper';
+import { columns } from '../config/ApiTablesCol';
+import { urls } from '../config/ApiUrl';
+import { searchStateMulti, strParser, user_token } from '../staticData/StaticVariableMethod';
 
 const App = ({ navigation }) => {
 
   const { usersR } = useSelector(state => state.usersR);
+  const { usersToken } = useSelector(state => state.usersToken);
+
   const [loading_, setLoading] = useState(false)
-
-  const [toplabelStat, settoplabelStat] = useState([{ data: true }, { data: false }, { data: false }, { data: false }])
-  const [loadingSplash, setLoadingSplash] = useState(false)
-
-  const [details, setdetails] = useState(false)
-  const [detailsApply, setdetailsApply] = useState(false)
-
   const [modalyesno, setmodalyesno] = useState(false)
   const [modalyesnoupdatedel, setmodalyesnoupdatedel] = useState(false)
   const [modalalert, setmodalalert] = useState(false)
+  const [modalalertmsg, setmodalalertmsg] = useState("")
   const [modalAddData, setmodalAddData] = useState(false)
   const [modalEditMode, setmodalEditMode] = useState(false)
 
-  const [search_, setSearch] = React.useState("");
-  const [drop, setDrop] = React.useState("");
-  const [input1, setinput1] = React.useState("");
+  const [search, setSearch] = useState('');
+  const [filteredDataSource, setFilteredDataSource] = useState([]);
 
+  const [firmaName, setFirmaName] = React.useState("");
+  const [sehirName, setSehirName] = React.useState("");
 
-  const [demodata, setdemodata] = useState([
-    {
-      id: 0,
-      data1: "ALP İNŞAAT SANAYİ VE TİC",
-      data2: "Şantiye Adı",
-      data3: "İntanbul",
-      data4: "Proje Kodu",
-    },
-    {
-      id: 1,
-      data1: "ALP İNŞAAT SANAYİ VE TİC",
-      data2: "Şantiye Adı",
-      data3: "İntanbul",
-      data4: "Proje Kodu",
-    },
-    {
-      id: 2,
-      data1: "ALP İNŞAAT SANAYİ VE TİC",
-      data2: "Şantiye Adı",
-      data3: "İntanbul",
-      data4: "Proje Kodu",
-    },
-    {
-      id: 3,
-      data1: "ALP İNŞAAT SANAYİ VE TİC",
-      data2: "Şantiye Adı",
-      data3: "İntanbul",
-      data4: "Proje Kodu",
-    },
-    {
-      id: 4,
-      data1: "ALP İNŞAAT SANAYİ VE TİC",
-      data2: "Şantiye Adı",
-      data3: "İntanbul",
-      data4: "Proje Kodu",
-    },
-    {
-      id: 5,
-      data1: "ALP İNŞAAT SANAYİ VE TİC",
-      data2: "Şantiye Adı",
-      data3: "İntanbul",
-      data4: "Proje Kodu",
-    },
-    {
-      id: 6,
-      data1: "ALP İNŞAAT SANAYİ VE TİC",
-      data2: "Şantiye Adı",
-      data3: "İntanbul",
-      data4: "Proje Kodu",
-    },
-  ])
-
-  const handleAppStateChange = (nextAppState) => {
-    if (nextAppState === "active") {
-      setLoadingSplash(true)
-      setTimeout(() => {
-        setLoadingSplash(false)
-      }, 3000)
-    }
-  }
+  const [santiyeler, setSantiyeler] = useState([])
+  const [firmalar, setFirmalar] = useState([])
+  const [santiyeName, setSantiyeName] = React.useState("");
+  const [sehirler, setSehirler] = useState([])
+  const [projeKodu, setProjeKodu] = useState("")
+  const [dinamikData, setDinamikData] = useState([])
 
   useEffect(() => {
-
-    AppState.addEventListener('change', handleAppStateChange);
-
-    const subscribeFocus = navigation.addListener('focus', () => { })
-    const subscribeBlur = navigation.addListener('blur', () => { })
-
+    const subscribeFocus = navigation.addListener('focus', async () => {
+      setLoading(true)
+      getSantiyeAll_()
+    })
+    const subscribeBlur = navigation.addListener('blur', () => {
+      setSantiyeName("")
+      setFirmalar([])
+      setSehirler([])
+      setSantiyeler([])
+      setProjeKodu("")
+      setFirmaName("")
+      setSehirName("")
+      stateClear()
+    })
     return () => {
       subscribeFocus()
       subscribeBlur()
     }
-
   }, [navigation])
 
-  function topClick(params) {
-    settoplabelStat((prevstate) => prevstate.filter((item, index) => {
-      if (index === params) {
-        item.data = true
-      } else {
-        item.data = false
-      }
-      return item
-    }))
+  function stateClear() {
+    setSantiyeName("")
+    setProjeKodu("")
+    setFirmaName("")
+    setSehirName("")
+  }
 
-    switch (params) {
-      case 0:
-        console.log("Bekleyenlere git");
-        break;
-      case 1:
-        console.log("Onaylananlara git");
-        break;
-      case 2:
-        console.log("Reddedilenlere git");
-        break;
-      case 3:
-        console.log("Tamamlananlara git");
-        break;
+  async function getSantiyeAll_() {
+    const resp = await getSantiyeAll()
+    setFirmalar(resp[0])
+    setSehirler(resp[1])
+    setSantiyeler(resp[2])
+    setFilteredDataSource(resp[2])
+    stateClear()
+    setLoading(false)
+  }
+
+  async function santiyeAdd(firmaName, santiyeName, sehirName, projeKodu, edit) {
+    if (firmaName === "" || santiyeName === "" || sehirName === "" || projeKodu === "") {
+      setmodalalertmsg("Formda boş değer olamaz.")
+      setmodalalert(true)
+      return
+    }
+
+    setLoading(true)
+
+    const resp = await setSantiyeAdd(usersToken, user_token(usersR), getFieldId(firmalar, firmaName, columns.firma_ad), santiyeName, sehirName, projeKodu, !edit ? urls.santiye_ekle : urls.santiye_duzenle + dinamikData[columns.id])
+
+    if (Number(resp[columns.sonuc]) === 1) {
+      getSantiyeAll_()
+    } else {
+      return { apiStatus: 0 }
     }
   }
 
-  return <>
-    <View style={{ ...style_.viewContainer }}>
+  async function santiyeDel(item) {
+    stateClear()
+    setLoading(true)
+    const resp = await setDellGlobal(usersToken, user_token(usersR), urls.santiye_sil + item[columns.id])
+    if (Number(resp[columns.sonuc]) === 1) {
+      getSantiyeAll_()
+    } else {
+      return { apiStatus: 0 }
+    }
+  }
+  
+  return <View style={{ ...style_.viewContainer }}>
 
-      <LActionBar navigation={navigation} label={drawerLabel.Santiyeler} addClick={() => {
-        setmodalEditMode(false)
-        setmodalAddData(true)
-      }} />
 
-      <View style={{ ...style_.viewParent }}>
+    <LActionBar navigation={navigation} label={drawerLabel.Santiyeler} addClick={() => {
+      setmodalEditMode(false)
+      setmodalAddData(true)
+    }} />
 
-        <InputBoxSearch sc={false} img={imagesearch()} tag={"Şantiye Ara"} inputvalue={search_} inputOct={(val) => { setSearch(val) }}></InputBoxSearch>
+    <View style={{ ...style_.viewParent }}>
 
-        {
-          demodata && <FlatList
-            data={demodata}
-            style={{ width: '100%', marginBottom: 50 }}
-            renderItem={({ item, index }) => {
-              return <>
-                <LCard key={item.id}>
 
-                  <LabelDetailsImg img={imagesantiye()} label1={"Şantiye Bilgileri"} onClick={() => {
-                    setmodalEditMode(true)
-                    setmodalyesnoupdatedel(true)
-                  }}></LabelDetailsImg>
+      {!loading_ && filteredDataSource.length === 0 && <DataNull />}
 
-                  <View style={{ width: '85%' }}>
-                    <LabelNormalTwo label1={"Firma Adı"} label2={demodata[0].data1} colors__={colors_.color_theme}></LabelNormalTwo>
-                    <LabelNormalTwo label1={"Şantiye Adı"} label2={demodata[0].data2} colors__={colors_.color_theme}></LabelNormalTwo>
-                    <LabelNormalTwo label1={"Şehir"} label2={demodata[0].data3} colors__={colors_.color_theme}></LabelNormalTwo>
-                    <LabelNormalTwo label1={"Proje Kodu"} label2={demodata[0].data4} colors__={colors_.color_theme}></LabelNormalTwo>
-                  </View>
+      <InputBoxSearch
+        searchParamA={"Şantiye Ara"}
+        searchValue={search} searchFunc={(text) => {
+          const { data_, text_ } = searchStateMulti(text, columns.santiye_ad, columns.sehir, santiyeler)
+          setFilteredDataSource(data_)
+          setSearch(text_)
+        }}
+        sc={false}
+        img={imagesearch()} />
 
-                </LCard>
-              </>
-            }}
-            keyExtractor={item => item.id}
-            ListHeaderComponent={() => <></>}
-            ListFooterComponent={() => <></>}
-          />
-        }
+      {
+        filteredDataSource && <FlatList
+          data={filteredDataSource}
+          style={{ width: '100%', marginBottom: 40 }}
+          renderItem={({ item }) => {
+            return <>
+              <LCard key={item.id}>
+
+                <LabelDetailsImg img={imagesantiye()} label1={"Şantiye Bilgileri"} onClick={() => {
+                  setDinamikData(item)
+                  setmodalyesnoupdatedel(true)
+                }}></LabelDetailsImg>
+
+                <View style={{ width: Dimensions.get('window').width - 40 }}>
+                  <LabelNormalTwo label1={"Firma Adı"} label2={strParser(getFieldName(firmalar, item[columns.firma_id], columns.firma_ad), 30)} colors__={colors_.color_theme}></LabelNormalTwo>
+                  <LabelNormalTwo label1={"Şantiye Adı"} label2={strParser(item[columns.santiye_ad], 30)} colors__={colors_.color_theme}></LabelNormalTwo>
+                  <LabelNormalTwo label1={"Şehir"} label2={strParser(item[columns.sehir], 30)} colors__={colors_.color_theme}></LabelNormalTwo>
+                  <LabelNormalTwo label1={"Proje Kodu"} label2={strParser(item[columns.proje_kodu], 30)} colors__={colors_.color_theme}></LabelNormalTwo>
+                </View>
+
+              </LCard>
+            </>
+          }}
+
+          keyExtractor={item => item.id}
+          ListHeaderComponent={() => <></>}
+          ListFooterComponent={() => <></>}
+        />
+      }
+
+
+    </View>
+
+    {loading_ && < Prp txt={lang_.loading} />}
+
+    <Modal
+      transparent={true}
+      animationType="slide"
+      visible={modalAddData}
+      onRequestClose={() => { }}>
+      <View style={{ ...style_.viewContainer, height: Platform.OS === 'ios' ? Dimensions.get('window').height - 80 : '100%', top: Platform.OS === 'ios' ? 50 : 0 }}>
+
+        <LActionBarDetails
+          editMode={modalEditMode}
+          fw='bold'
+          navigation={() => {
+            stateClear()
+            setmodalAddData(false)
+          }}
+          delClick={() => {
+            setmodalAddData(() => {
+              setmodalyesno(true)
+              return false
+            })
+          }}
+          label={modalEditMode ? "Şantiye Düzenle" : "Şantiye Ekle"} />
+
+        <View style={{ ...style_.viewParentModal }}>
+
+          <ScrollView nestedScrollEnabled={true} scrollIndicatorInsets={{ right: 1 }} style={{ width: '100%', marginBottom: 50 }}>
+
+            <LabelNormal label1={"Şantiye Bilgileri"} fw='normal' fontsize={lblSize.labelSizeSmX} op={compOpacity.opac} mb={compBorder.mrgBottomComplete}></LabelNormal>
+
+            <LabelNormal label1={"Firma"} fontsize={lblSize.labelSizeSmX} op={compOpacity.opac} mb={compBorder.mrgBottomComplete}></LabelNormal>
+
+            <DropdownP dataDefauld={!modalEditMode ? "Firma Seçiniz" : getFieldName(firmalar, dinamikData[columns.firma_id], columns.firma_ad)} mb={compBorder.mrgBottomComplete} data={getObjectToArray(firmalar, columns.firma_ad)} onChange={(index, val) => { setFirmaName(val) }} />
+
+            <InputBoxNormal label={"Şantiye Adı"} inputOct={(val) => { setSantiyeName(val) }} inputvalue={santiyeName}></InputBoxNormal>
+
+            <LabelNormal label1={"Şehir"} fontsize={lblSize.labelSizeSmX} op={compOpacity.opac} mb={compBorder.mrgBottomComplete}></LabelNormal>
+
+            <DropdownP dataDefauld={!modalEditMode ? "Şehir Seçiniz" : dinamikData[columns.sehir]} mb={compBorder.mrgBottomComplete} data={getObjectToArray(sehirler)} onChange={(index, val) => { setSehirName(val) }} />
+
+            <InputBoxNormal label={"Proje Kodu"} inputOct={(val) => { setProjeKodu(val) }} inputvalue={projeKodu}></InputBoxNormal>
+
+            <View style={{ width: '100%', justifyContent: 'center', alignItems: 'center', marginBottom: 50, top: 10 }}>
+              <View style={{ width: '95%', justifyContent: 'center', alignItems: 'center' }}>
+                <BtnOne h={40} label={modalEditMode ? "Şantiye Düzenle" : "Şantiye Ekle"} onClick={() => {
+                  santiyeAdd(firmaName, santiyeName, sehirName, projeKodu, modalEditMode)
+                }}></BtnOne>
+              </View>
+            </View>
+
+          </ScrollView>
+
+        </View>
 
       </View>
 
-    </View >
+      <ModalAlert loading={modalalert} label1={modalalertmsg} btnOk={() => { setmodalalert(false) }}></ModalAlert>
 
-    {
-      modalAddData && <Modal
-        transparent={true}
-        animationType="slide"
-        visible={modalAddData}
-        onRequestClose={() => { }}>
-        <View style={{ ...style_.viewContainerModal }}>
-
-          <LActionBarDetails
-            editMode={modalEditMode}
-            fw='bold'
-            navigation={() => { setmodalAddData(false) }}
-            delClick={() => { setmodalyesno(true) }}
-            label={modalEditMode ? "Şantiye Düzenle" : "Şantiye Ekle"} />
-
-          <View style={{ ...style_.viewParentModal }}>
-
-            <ScrollView nestedScrollEnabled={true} scrollIndicatorInsets={{ right: 1 }} style={{ width: '100%', marginBottom: 50 }}>
-
-              <LabelNormal label1={"Şantiye Bilgileri"} fw='normal' fontsize={14} op={0.7} mb={10}></LabelNormal>
-
-              <LabelNormal label1={"Firma"} fontsize={14} op={0.7} mb={10}></LabelNormal>
-
-              <DropdownP mb={10} data={dataPaymentMounth} dropStyle={{ width: '100%' }} touchStyle={{ width: '100%' }} dropContainerStyle={{ width: '88%' }} onChange={(val) => { setDrop(val) }} />
-
-              <InputBoxNormal label={"Şantiye Adı"} inputOct={(val) => { setinput1(val) }} inputvalue={input1}></InputBoxNormal>
-
-              <LabelNormal label1={"Şehir"} fontsize={14} op={0.7} mb={10}></LabelNormal>
-
-              <DropdownP mb={10} data={dataPaymentMounth} dropStyle={{ width: '100%' }} touchStyle={{ width: '100%' }} dropContainerStyle={{ width: '88%' }} onChange={(val) => { setDrop(val) }} />
-
-              <InputBoxNormal label={"Proje Kodu"} inputOct={(val) => { setinput1(val) }} inputvalue={input1}></InputBoxNormal>
-
-
-              <View style={{ width: '100%', justifyContent: 'center', alignItems: 'center', marginBottom: 50, top: 10 }}>
-                <View style={{ width: '95%', justifyContent: 'center', alignItems: 'center' }}>
-                  <BtnOne h={40} label={modalEditMode ? "Şantiye Düzenle" : "Şantiye Ekle"} onClick={() => {
-                    setmodalAddData(false)
-                  }}></BtnOne>
-                </View>
-              </View>
-
-            </ScrollView>
-
-          </View>
-
-        </View>
-      </Modal>
-    }
+    </Modal>
 
     <ModalUpdDel
       loading={modalyesnoupdatedel}
       btnUpdate={() => {
-        setmodalyesnoupdatedel(false)
-        setTimeout(() => {
+        setmodalyesnoupdatedel(() => {
+          setFirmaName(getFieldName(firmalar, dinamikData[columns.firma_id], columns.firma_ad))
+          setSantiyeName(dinamikData[columns.santiye_ad])
+          setSehirName(dinamikData[columns.sehir])
+          setProjeKodu(dinamikData[columns.proje_kodu])
+          setmodalEditMode(true)
           setmodalAddData(true)
-        }, 200);
+          return false
+        })
+
       }}
       btnDelete={() => {
-        setmodalyesnoupdatedel(false)
-        setTimeout(() => {
+        setmodalyesnoupdatedel(() => {
           setmodalyesno(true)
-        }, 200);
+          return false
+        })
       }}
       btnCancel={() => { setmodalyesnoupdatedel(false) }} ></ModalUpdDel>
 
     <ModalYesNo
       loading={modalyesno}
       btnNo={() => { setmodalyesno(false) }}
-      btnYes={() => { setmodalyesno(false) }}></ModalYesNo>
+      btnYes={() => {
+        setmodalyesno(false)
+        santiyeDel(dinamikData)
+      }}></ModalYesNo>
 
-    <ModalAlert loading={modalalert} label1={"Bu bilr uyarı mesajıdır...."} btnOk={() => { setmodalalert(false) }}></ModalAlert>
+  </View>
 
-    {< Prp loading={loading_} txt={lang_.loading} />}
-
-    {
-      loadingSplash && <Modal
-        transparent={true}
-        animationType="fade"
-        visible={loadingSplash}
-        onRequestClose={() => { }}>
-        <View style={{ backgroundColor: colors_.color_white, justifyContent: 'center', alignContent: 'center', alignItems: 'center', width: '100%', height: '100%' }}>
-          <Image style={{ backgroundColor: colors_.color_transparent, resizeMode: 'stretch' }} source={require('../images/logo.png')} />
-        </View>
-      </Modal>
-    }
-
-  </>
 }
 
 const style_ = StyleSheet.create({
-  viewParent: {
-    width: '100%', height: '100%', justifyContent: 'flex-start', alignItems: 'center', padding: 10
-  },
+  viewParent: { width: '100%', height: '100%', justifyContent: 'flex-start', alignItems: 'center', padding: 10 },
   viewParentModal: { backgroundColor: colors_.color_white, alignContent: 'center', alignItems: 'center', padding: 10, width: '100%', height: '100%' },
-  viewContainer: {
-    width: '100%', height: '100%', justifyContent: 'flex-start', alignItems: 'center'
-  },
+  viewContainer: { width: '100%', height: '100%', justifyContent: 'flex-start', alignItems: 'center' },
   viewContainerModal: { backgroundColor: colors_.color_white, alignContent: 'center', alignItems: 'center', width: '100%', height: '100%' }
 })
 export default App;

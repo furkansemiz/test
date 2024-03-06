@@ -1,20 +1,20 @@
 import React from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Dimensions, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { colors_ } from '../staticData/ColorStyle';
 import { imagedots } from '../staticData/ImagePath';
 import { lblSize } from '../staticData/SizeStyle';
 
-const App = ({ label1, onClick,mb=0 }) => {
+const App = ({ color_ = colors_.color_lbl1, label1, onClick, mb = 0, img = imagedots() }) => {
 
   const style_ = StyleSheet.create({
     touch: {
-      width: 50,
-      flexDirection:'row',
-      justifyContent: 'flex-end',
+      width: 30,
+      flexDirection: 'row',
+      justifyContent: 'center',
       alignItems: 'center'
     },
     view: {
-      marginBottom:mb,
+      marginBottom: mb,
       width: '100%',
       alignItems: 'center',
       flexDirection: 'row',
@@ -22,10 +22,10 @@ const App = ({ label1, onClick,mb=0 }) => {
     },
     label: {
       fontSize: lblSize.labelSizeSmX,
-      color: colors_.color_white,
       fontWeight: 'bold',
       textAlign: 'left',
-      color: colors_.color_lbl1
+      width: Dimensions.get('window').width - 75,
+      color:color_
     }
   })
 
@@ -33,7 +33,7 @@ const App = ({ label1, onClick,mb=0 }) => {
     <View style={{ ...style_.view }}>
       <Text style={{ ...style_.label }}>{label1}</Text>
       <TouchableOpacity style={{ ...style_.touch }} onPress={() => onClick()}>
-        {imagedots()}
+        {img}
       </TouchableOpacity>
     </View>
   </>

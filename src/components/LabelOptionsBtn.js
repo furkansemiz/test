@@ -4,7 +4,7 @@ import { colors_ } from '../staticData/ColorStyle';
 import { imagecheck, imageclose, imagedots } from '../staticData/ImagePath';
 import { lblSize } from '../staticData/SizeStyle';
 
-const App = ({ label1, onClickYes, onClickNo}) => {
+const App = ({ opacity_ = 1, label1, onClickYes, onClickNo }) => {
 
   const style_ = StyleSheet.create({
     touch: {
@@ -37,9 +37,9 @@ const App = ({ label1, onClickYes, onClickNo}) => {
   })
 
   return <>
-    <View style={{ ...style_.view }}>
+    <View style={{ ...style_.view}}>
       <Text style={{ ...style_.label }}>{label1}</Text>
-      <View style={{ ...style_.btnView }}>
+      <View style={{ ...style_.btnView ,opacity:opacity_}}>
         <TouchableOpacity style={{ ...style_.touch, borderColor: colors_.color_green, borderWidth: 0.7, backgroundColor: colors_.color_green2 }} onPress={() => onClickYes()}>
           {imagecheck()}
         </TouchableOpacity>

@@ -1,4 +1,6 @@
-import { linkPrefix } from '../config/ApiUrl';
+import { columns } from '../config/ApiTablesCol';
+import "intl";
+import "intl/locale-data/jsonp/tr";
 
 const dataPaymentMounth = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"]
 
@@ -14,10 +16,110 @@ function validate(text) {
     return reg.test(text)
 }
 
+function strParser(params, len) { return params.length > len ? (params.substring(0, len) + "...") : params }
+
+
+function searchState(text, targetColName, getState) {
+    let data_
+    if (text) {
+        const newData = getState.filter(function (item) {
+
+            let itemDataColA = item[targetColName] ? item[targetColName].toUpperCase() : ''.toUpperCase();
+            let textDataColA = text.toUpperCase();
+
+            if (itemDataColA.indexOf(textDataColA) > -1) {
+                return itemDataColA.indexOf(textDataColA) > -1;
+            }
+
+        });
+        data_ = newData
+    } else {
+        data_ = getState
+    }
+    return { data_, text }
+}
+
+const user_id = (state) => { return state[0][columns.record][columns.user_id] }
+
+const user_rol = (state) => { return state[0][columns.record][columns.user_rol] }
+
+const user_name = (state) => { return state[0][columns.record][columns.user_name] }
+
+const user_token = (state) => { return state[0][columns.user_token] }
+
+function searchStateMulti(text, targetColNameA, targetColNameB, getState) {
+    let data_
+    if (text) {
+
+        const newData = getState.filter(function (item) {
+
+            let itemDataColA = item[targetColNameA] ? item[targetColNameA].toUpperCase() : ''.toUpperCase();
+            let textDataColA = text.toUpperCase();
+
+            let itemDataColB = item[targetColNameB] ? item[targetColNameB].toUpperCase() : ''.toUpperCase();
+            let textDataColB = text.toUpperCase();
+
+            if (itemDataColA.indexOf(textDataColA) > -1) { return itemDataColA.indexOf(textDataColA) > -1; }
+
+            if (itemDataColB.indexOf(textDataColB) > -1) { return itemDataColB.indexOf(textDataColB) > -1; }
+
+        })
+        data_ = newData
+    } else {
+        data_ = getState
+    }
+    return { data_, text }
+}
+
+const rol_admin_ = "admin"
+
+const formModelOdeme = {
+    id: 0,
+    odeme_turu: "",
+    masraf_departmani: "",
+    masraf_merkezi: "",
+    alici_unvan: "",
+    alici_iban: "",
+    banka_adi: "",
+    aciklama: "",
+    tutar: "",
+    cek_vade: "",
+    cek_no: ""
+}
+
+const odemeType = [
+    "havale-eft",
+    "cek",
+    "maas",
+    "sahsi",
+    "diger",
+]
+
+const formatNumber = (numbers) => {
+    let _newnumber=numbers.replace(/\./g, "").replace(/\,/g, "")
+    let _news= _newnumber.split('').reverse().join('')
+    console.log("newnumber : ", Number(_news));
+
+    // return Intl.NumberFormat({
+    //     minimumFractionDigits: 2,
+    //     maximumFractionDigits: 2
+    //   }).format(Number(_newnumber));
+};
 
 export {
+    odemeType,
+    formModelOdeme,
     dataPaymentMounth,
     validate,
-    defauldLang
+    defauldLang,
+    strParser,
+    searchState,
+    searchStateMulti,
+    user_id,
+    user_rol,
+    user_name,
+    user_token,
+    rol_admin_,
+    formatNumber
 }
 

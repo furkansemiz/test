@@ -1,13 +1,29 @@
 import axios from 'axios';
+import { linkPrefix } from './ApiUrl';
+
+function getConfig() {
+    let config
+    return config = {
+        headers: {
+            'Content-Type': 'application/json',
+        }
+    }
+}
 
 const instance = axios.create()
 
-const post = async (url, params,config) => {
-    const response = await instance.post(url, params,config)
+function urlCreate(params) {
+    return params.startsWith("http") ? params : linkPrefix + params
+}
+
+const post = async (url, params) => {
+    const response = await instance.post(urlCreate(url), params, getConfig())
     return response;
 }
-const get = async (url, config) => {
-    const { data } = await instance.get(url, config);
+
+const get = async (url) => {
+    console.log("url : ", urlCreate(url));
+    const { data } = await instance.get(urlCreate(url), getConfig());
     return data;
 }
 

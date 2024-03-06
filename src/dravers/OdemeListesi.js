@@ -1,15 +1,14 @@
-import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, AppState, FlatList, Modal, ScrollView } from 'react-native';
+import React, { useCallback, useEffect, useState } from 'react';
+import { View, Text, StyleSheet, FlatList, Modal, ScrollView, Dimensions, Platform } from 'react-native';
 import LActionBar from "../components/LActionBar";
 import LActionBarDetails from "../components/LActionBarDetails";
 
 import Prp from "../components/Prp";
-import { drawerLabel } from '../staticData/tablesModel';
+import { drawerLabel, drawerName } from '../staticData/tablesModel';
 import { lang_ } from '../staticData/tr';
-import { useSelector } from 'react-redux';
 import OdemelerTop from "../components/OdemelerTop";
 import InputBoxSearch from "../components/InputBoxSearch";
-import { imageattach, imagecalendar, imagesearch } from '../staticData/ImagePath';
+import { imagesearch } from '../staticData/ImagePath';
 import LCard from "../components/LCard";
 import LabelNormalTwo from "../components/LabelNormalTwo";
 import LabelNormal from "../components/LabelNormal";
@@ -20,97 +19,64 @@ import LabelOptionsBtn from "../components/LabelOptionsBtn";
 import ModalYesNo from "../components/ModalYesNo";
 import ModalUpdDel from "../components/ModalUpdDel";
 import ModalAlert from "../components/ModalAlert";
-import DropdownP from "../components/DropdownP";
+import DataNull from "../components/DataNull";
 import InputBoxNormal from "../components/InputBoxNormal";
-
-import { dataPaymentMounth } from '../staticData/StaticVariableMethod';
 
 import { colors_ } from '../staticData/ColorStyle';
 import { line } from '../components/Line';
-import { Image } from 'react-native';
+import { compBorder, lblSize } from '../staticData/SizeStyle';
+import { columns } from '../config/ApiTablesCol';
+import { getFieldName, getIslemler, setOdemeOnay } from '../config/ApiHelper';
+import { linkPrefix, urls } from '../config/ApiUrl';
+import { useDispatch, useSelector } from 'react-redux';
+import { rol_admin_, strParser, user_id, user_rol, user_token } from '../staticData/StaticVariableMethod';
+import { ActionsReducer_ } from '../store/actionState/ActionsReducer';
 
 const App = ({ navigation }) => {
 
   const { usersR } = useSelector(state => state.usersR);
-  const [loading_, setLoading] = useState(false)
+  const { usersToken } = useSelector(state => state.usersToken);
 
+  const [odemeDetay, setodemeDetay] = useState([])
+  const [odemeOnay, setodemeOnay] = useState([])
+  const [yoneticisayisi, setyoneticisayisi] = useState(0)
+  const [loading_, setLoading] = useState(false)
   const [toplabelStat, settoplabelStat] = useState([{ data: true }, { data: false }, { data: false }, { data: false }])
-  const [loadingSplash, setLoadingSplash] = useState(false)
   const [details, setdetails] = useState(false)
   const [detailsApply, setdetailsApply] = useState(false)
   const [modalyesno, setmodalyesno] = useState(false)
+  const [modalIslemOnay, setmodalIslemOnay] = useState(false)
+  const [modalIslemOnayRed, setmodalIslemOnayRed] = useState(false)
   const [modalyesnoupdatedel, setmodalyesnoupdatedel] = useState(false)
   const [modalalert, setmodalalert] = useState(false)
-  const [modalAddData, setmodalAddData] = useState(false)
-  const [search_, setSearch] = React.useState("");
-  const [drop, setDrop] = React.useState("");
-  const [input1, setinput1] = React.useState("");
+  const [modalalertmsg, setmodalalertmsg] = useState("")
+  const [dinamikData, setDinamikData] = useState([])
 
+  const [search, setSearch] = React.useState("");
+  const [redSebebi, setredSebebi] = React.useState("");
+  const [filteredDataSource, setFilteredDataSource] = useState([]);
 
-  const [demodata, setdemodata] = useState([
-    {
-      id: 0,
-      data1: "19.02.24 18:43",
-      data2: "OLBA ENERJİ A.Ş.",
-      data3: "Admin Hesap",
-      data4: "Şirket adı",
-      data5: "-",
-    },
-    {
-      id: 1,
-      data1: "19.02.24 18:43",
-      data2: "OLBA ENERJİ A.Ş.",
-      data3: "Admin Hesap",
-      data4: "Şirket adı",
-      data5: "-",
-    },
-    {
-      id: 2,
-      data1: "19.02.24 18:43",
-      data2: "OLBA ENERJİ A.Ş.",
-      data3: "Admin Hesap",
-      data4: "Şirket adı",
-      data5: "-",
-    },
-    {
-      id: 3,
-      data1: "19.02.24 18:43",
-      data2: "OLBA ENERJİ A.Ş.",
-      data3: "Admin Hesap",
-      data4: "Şirket adı",
-      data5: "-",
-    },
-    {
-      id: 4,
-      data1: "19.02.24 18:43",
-      data2: "OLBA ENERJİ A.Ş.",
-      data3: "Admin Hesap",
-      data4: "Şirket adı",
-      data5: "-",
-    },
-    {
-      id: 5,
-      data1: "19.02.24 18:43",
-      data2: "OLBA ENERJİ A.Ş.",
-      data3: "Admin Hesap",
-      data4: "Şirket adı",
-      data5: "-",
-    }
-  ])
-  const handleAppStateChange = (nextAppState) => {
-    if (nextAppState === "active") {
-      setLoadingSplash(true)
-      setTimeout(() => {
-        setLoadingSplash(false)
-      }, 3000)
-    }
+  const [odemelerList, setOdemelerList] = useState([]);
+
+  const [departmanlar, setdepartmanlar] = useState([]);
+  const [masraflar, setmasraflar] = useState([]);
+  const [kullanicilar, setkullanicilar] = useState([]);
+
+  const [islemdetay, setislemdetay] = useState([]);
+
+  const odemeType = {
+    odemeBekleyen: "/bekleyen",
+    odemeOk: "/onayladiklarim",
+    odemeRed: "/reddedilenler",
+    all: "/all"
   }
 
   useEffect(() => {
 
-    AppState.addEventListener('change', handleAppStateChange);
-
-    const subscribeFocus = navigation.addListener('focus', () => { })
+    const subscribeFocus = navigation.addListener('focus', async () => {
+      setLoading(true)
+      getOperation(user_rol(usersR) === rol_admin_ ? odemeType.all : odemeType.odemeBekleyen)
+    })
     const subscribeBlur = navigation.addListener('blur', () => { })
 
     return () => {
@@ -119,6 +85,36 @@ const App = ({ navigation }) => {
     }
 
   }, [navigation])
+
+  function getLink(params) {
+    return linkPrefix + "odemeler/" + user_id(usersR) + params
+  }
+
+  useEffect(() => {
+
+  }, [filteredDataSource])
+
+  async function getOperation(linkNext) {
+
+    const resp = await getIslemler(getLink(linkNext))
+
+    //console.log("gelendata : ", resp[0][columns.record]);
+
+    setOdemelerList(() => { return resp[0][columns.record] })
+    setFilteredDataSource(() => { return resp[0][columns.record] })
+    setmasraflar(() => { return resp[1] })
+    setdepartmanlar(() => { return resp[2] })
+    setkullanicilar(() => { return resp[3] })
+
+    setLoading(() => { return false })
+
+    if (islemdetay.length > 0) {
+      setislemdetay(() => { return [] })
+      // setmodalalertmsg(() => { return "İşlem onaylandı" })
+      // setmodalalert(true)
+    }
+
+  }
 
   function topClick(params) {
     settoplabelStat((prevstate) => prevstate.filter((item, index) => {
@@ -132,258 +128,407 @@ const App = ({ navigation }) => {
 
     switch (params) {
       case 0:
-        console.log("Bekleyenlere git");
+        //console.log("Bekleyenlere git");
+        setLoading(true)
+        getOperation(odemeType.odemeBekleyen)
         break;
       case 1:
-        console.log("Onaylananlara git");
+        setLoading(true)
+        getOperation(odemeType.odemeOk)
         break;
       case 2:
-        console.log("Reddedilenlere git");
+        setLoading(true)
+        getOperation(odemeType.odemeRed)
         break;
       case 3:
-        console.log("Tamamlananlara git");
+        //console.log("Tamamlananlara git");
         break;
     }
   }
 
-  return <>
-    <View style={{ ...style_.viewContainer }}>
+  function firmalarigetir(item) {
+    let aliciUnvanlar = ""
 
-      <LActionBar mb={10} navigation={navigation} label={drawerLabel.OdemeListesi} addClick={() => { setmodalAddData(true) }} />
+    item[columns.odeme_part].map((item) => {
+      if (aliciUnvanlar === "") {
+        aliciUnvanlar = item[columns.odeme_part_alici_unvan] + ","
+      } else {
+        aliciUnvanlar = aliciUnvanlar + item[columns.odeme_part_alici_unvan]
+      }
+    })
+    return aliciUnvanlar.substring(0, aliciUnvanlar.length - 1)
+  }
 
-      <OdemelerTop a_={toplabelStat[0].data} b_={toplabelStat[1].data} c_={toplabelStat[2].data} d_={toplabelStat[3].data} ca_={() => { topClick(0) }} cb_={() => { topClick(1) }} cc_={() => { topClick(2) }} cd_={() => { topClick(3) }} ></OdemelerTop>
+  function toplamlarigetir(item) {
+    let toplam = 0
 
-      <View style={{ ...style_.viewParent }}>
+    item[columns.odeme_part].map((item) => {
+      toplam = toplam + Number(item[columns.odeme_part_tutar])
+    })
+    return toplam
+  }
 
-        <InputBoxSearch  sc={false} img={imagesearch()} tag={"Arama Yap"} inputvalue={search_} inputOct={(val) => { setSearch(val) }}></InputBoxSearch>
+  function searchState(text, targetColName, getState) {
+    let data_
+    if (text) {
+      const newData = getState.filter(function (item) {
 
-        {
-          demodata && <FlatList
-            data={demodata}
-            style={{ width: '100%', marginBottom: 80 }}
-            renderItem={({ item, index }) => {
-              return <>
-                <LCard key={item.id}>
+        let itemDataColA = item[columns.proje][targetColName] ? item[columns.proje][targetColName].toUpperCase() : ''.toUpperCase();
+        let textDataColA = text.toUpperCase();
 
-                  <LabelDetails label1={"Proje Adı"} onClick={() => { setmodalyesnoupdatedel(true) }}></LabelDetails>
-
-                  {line()}
-
-                  <LabelNormalTwo label1={"Talep Tarihi"} label2={demodata[0].data1} colors__={colors_.color_theme}></LabelNormalTwo>
-                  <LabelNormalTwo label1={"Firma Adı"} label2={demodata[0].data2} colors__={colors_.color_theme}></LabelNormalTwo>
-                  <LabelNormalTwo label1={"Oluşturan"} label2={demodata[0].data3} colors__={colors_.color_theme}></LabelNormalTwo>
-                  <LabelNormalTwo label1={"Alacaklı"} label2={demodata[0].data4} colors__={colors_.color_theme}></LabelNormalTwo>
-                  <LabelNormalTwo label1={"Açıklama"} label2={demodata[0].data5} colors__={colors_.color_theme}></LabelNormalTwo>
-
-                  <View style={{ marginBottom: -10, marginRight: -20, width: '100%', flexDirection: 'row', justifyContent: 'flex-end' }}>
-                    <BtnTwo label={"Detaylı Gör"} onClick={() => { setdetails(true) }}></BtnTwo>
-                  </View>
-
-                </LCard>
-              </>
-            }}
-            keyExtractor={item => item.id}
-            ListHeaderComponent={() => <></>}
-            ListFooterComponent={() => <></>}
-          />
+        if (itemDataColA.indexOf(textDataColA) > -1) {
+          return itemDataColA.indexOf(textDataColA) > -1;
         }
+
+      });
+      data_ = newData
+    } else {
+      data_ = getState
+    }
+    return { data_, text }
+  }
+
+  async function islemOnay() {
+
+    setdetailsApply(false)
+    setdetails(false)
+
+    setTimeout(async () => {
+
+      setLoading(true)
+
+      try {
+        const resp = await setOdemeOnay(
+          usersToken,
+          user_token(usersR),
+          user_id(usersR),
+          islemdetay[0]['p1'],
+          islemdetay[0]['p2'],
+          Number(islemdetay[0]['p3']) === 0 ? redSebebi : "",
+          (Number(islemdetay[0]['p3']) === 0 ? urls.odeme_red : urls.odeme_onay) + "/" + odemeOnay[columns.id])
+
+        // if (Number(resp[columns.sonuc]) === 0) {
+
+        // }
+
+        setmodalalertmsg(resp.msg)
+        setmodalalert(true)
+
+      } catch (error) {
+        setLoading(false)
+        //console.log("response... : ", error);
+      }
+
+
+    }, 200);
+
+  }
+
+  function getOnay(headerStr, rol_, rol_user, onayStatus, user, date, rolStatus) {
+
+    if (onayStatus === 0) {
+      return <>
+        <LabelOptionsBtn
+          opacity_={rol_ === rol_user || rol_user === rol_admin_ ? 1 : 0.4}
+          label1={headerStr}
+          onClickNo={() => {
+            if (rol_ === rol_user || rol_user === rol_admin_) {
+              setislemdetay([{
+                p1: rol_,
+                p2: rolStatus,
+                p3: 0,
+                p4: "İşlem Uyarısı",
+                p5: "İşlemi Reddetmek istediğinizden eminmisiniz ?",
+              }])
+              setredSebebi("")
+              setmodalIslemOnayRed(true)
+            } else {
+              alert("yetkisiz giriş")
+            }
+
+          }}
+          onClickYes={() => {
+            if (rol_ === rol_user || rol_user === rol_admin_) {
+              setislemdetay([{
+                p1: rol_,
+                p2: rolStatus,
+                p3: 1,
+                p4: "İşlem Uyarısı",
+                p5: "İşlemi Onaylamak istediğinizden eminmisiniz ?",
+              }])
+
+              setmodalIslemOnay(true)
+            } else {
+              alert("yetkisiz giriş")
+            }
+          }} />
+      </>
+    } else {
+
+      let msg = getFieldName(kullanicilar, user, columns.user_name)
+      if (onayStatus === 2) {
+        msg = "Reddedildi -> " + msg
+      }
+
+      return <>
+        <LabelNormalTwo wd={20} mb={20} label1={headerStr} label2={msg + "\n" + date} colors__={onayStatus === 1 ? colors_.color_green : colors_.color_red}></LabelNormalTwo >
+      </>
+    }
+
+  }
+
+  const dispatch = useDispatch()
+
+  function userBtnAdd() {
+    if (user_rol(usersR) === "santiye-sefi" || user_rol(usersR) === "santiye-muhasebe" || user_rol(usersR) === "mali-kontrol" || user_rol(usersR) === rol_admin_) {
+      return true
+    } else {
+      return false
+    }
+  }
+
+  function userBtnDel() {
+    if (user_rol(usersR) === "santiye-sefi" || user_rol(usersR) === "santiye-muhasebe" || user_rol(usersR) === rol_admin_) {
+      return true
+    } else {
+      return false
+    }
+  }
+
+  function kayitSil(item) {
+    setTimeout(() => {
+      console.log(item)
+
+    }, 100);
+  }
+
+  return <View style={{ ...style_.viewContainer }}>
+
+    <LActionBar add={userBtnAdd()} mb={user_rol(usersR) !== rol_admin_ ? compBorder.mrgBottomComplete : 0} navigation={navigation} label={drawerLabel.OdemeListesi} addClick={() => {
+      // navigation.navigate(drawerName.OdemeEkle, { id: 0 })
+      userBtnAdd() && dispatch(ActionsReducer_.set_odeme([{ status: true }]))
+    }} />
+
+    <View style={{ ...style_.viewParent }}>
+
+      {user_rol(usersR) !== rol_admin_ && <OdemelerTop a_={toplabelStat[0].data} b_={toplabelStat[1].data} c_={toplabelStat[2].data} d_={toplabelStat[3].data} ca_={() => { topClick(0) }} cb_={() => { topClick(1) }} cc_={() => { topClick(2) }} cd_={() => { topClick(3) }} ></OdemelerTop>}
+
+      <InputBoxSearch
+        searchParamA={"Proje Ara"}
+        searchValue={search} searchFunc={(text) => {
+          const { data_, text_ } = searchState(text, columns.santiye_ad, odemelerList)
+          setFilteredDataSource(data_)
+          setSearch(text_)
+        }}
+        sc={false}
+        img={imagesearch()} />
+
+      {!loading_ && filteredDataSource.length === 0 && <DataNull />}
+
+      {
+        filteredDataSource && <FlatList
+          data={filteredDataSource}
+          style={{ width: '100%', marginBottom: user_rol(usersR) !== rol_admin_ ? 80 : 40 }}
+          renderItem={({ item, index }) => {
+            //console.log(item);
+            return <>
+              <LCard key={item.id}>
+
+                <LabelDetails label1={"Ödeme Talep Formu"} onClick={() => {
+                  setDinamikData([item])
+                  setmodalyesnoupdatedel(true)
+                }}>
+
+                </LabelDetails>
+
+                {line()}
+
+                <LabelNormalTwo label1={"Proje Adı"} label2={strParser(item[columns.proje][columns.santiye_ad], 30)} colors__={colors_.color_theme}></LabelNormalTwo>
+                <LabelNormalTwo label1={"Firma Adı"} label2={strParser(item[columns.firma][columns.firma_ad], 30)} colors__={colors_.color_theme}></LabelNormalTwo>
+                <LabelNormalTwo label1={"Talep Tarihi"} label2={strParser(item[columns.odemeler_talep_tarihi], 30)} colors__={colors_.color_theme}></LabelNormalTwo>
+                <LabelNormalTwo label1={"Talebi Oluşturan"} label2={strParser(item[columns.talebi_olusturan_user][columns.user_name], 30)} colors__={colors_.color_theme}></LabelNormalTwo>
+                <LabelNormalTwo label1={"Ödeme Yapılacak Firma"} label2={firmalarigetir(item)} colors__={colors_.color_theme}></LabelNormalTwo>
+                <LabelNormalTwo label1={"Toplam"} label2={toplamlarigetir(item)} colors__={colors_.color_theme}></LabelNormalTwo>
+
+                <View style={{ marginBottom: -10, marginRight: -20, width: '100%', flexDirection: 'row', justifyContent: 'flex-end' }}>
+                  <BtnTwo label={"Detaylı Gör"} onClick={() => {
+                    //console.log(item);
+                    setyoneticisayisi(() => { return item[columns.yonetici_sayisi] })
+                    setodemeOnay(item[columns.odeme_onay])
+                    setodemeDetay(item[columns.odeme_part])
+                    setdetails(true)
+                  }}></BtnTwo>
+                </View>
+
+              </LCard>
+            </>
+          }}
+          keyExtractor={item => item.id}
+          ListHeaderComponent={() => <></>}
+          ListFooterComponent={() => <></>}
+        />
+      }
+
+
+    </View>
+
+    {loading_ && < Prp txt={lang_.loading} />}
+
+    <Modal
+      transparent={true}
+      animationType="slide"
+      visible={details}
+      onRequestClose={() => { }}>
+
+      <View style={{ ...style_.viewContainer, height: Platform.OS === 'ios' ? Dimensions.get('window').height - 70 : '100%', top: Platform.OS === 'ios' ? 50 : 0 }}>
+
+        <LActionBarDetails navigation={() => { setdetails(false) }} label={drawerLabel.DetayOdeme} />
+
+        <View style={{ backgroundColor: colors_.color_white, alignContent: 'center', alignItems: 'center', padding: 10, width: '100%', height: '100%' }}>
+
+          <LCard >
+            <View style={{ width: '100%', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+              <Text>Onaylama</Text>
+              <View style={{ width: 60 }}>
+                <BtnOne h={30} label={"Seç"} onClick={() => {
+                  // setdetails(false)
+                  setTimeout(() => {
+                    setdetailsApply(true)
+                  }, 200);
+                }}></BtnOne>
+              </View>
+            </View>
+          </LCard>
+
+          <ScrollView nestedScrollEnabled={true} scrollIndicatorInsets={{ right: 1 }} style={{ width: '100%' }}>
+
+            {line()}
+
+            <LabelNormal mb={10} fontsize={14} label1={"Ödeme Detayları"} onClick={() => { alert('details') }}></LabelNormal>
+
+            {
+
+              odemeDetay && odemeDetay.map((item, index) => {
+                //console.log("masraf dep...", Number(item[columns.odemeDetay_masraf_departmani]));
+                return <View key={item.id}>
+                  <LabelNormal mb={10} cb={colors_.color_theme} fontsize={14} label1={(index + 1) + ". Ödeme"} onClick={() => { alert('details') }}></LabelNormal>
+
+                  <LabelNormalTwo wd={25} label1={"Ödeme Türü"} label2={item[columns.odemeDetay_odeme_turu]} colors__={colors_.color_theme}></LabelNormalTwo>
+                  <LabelNormalTwo wd={25} label1={"Masraf Departmanı"} label2={getFieldName(departmanlar, Number(item[columns.odemeDetay_masraf_departmani]), columns.departman_adi)} colors__={colors_.color_theme}></LabelNormalTwo>
+                  <LabelNormalTwo wd={25} label1={"Masraf Merkezi"} label2={getFieldName(masraflar, item[columns.odemeDetay_masraf_merkezi], columns.masraf_adi)} colors__={colors_.color_theme}></LabelNormalTwo>
+                  <LabelNormalTwo wd={25} label1={"Ödeme Yapılacak Şahıs/Firma"} label2={item[columns.odemeDetay_alici_unvan]} colors__={colors_.color_theme}></LabelNormalTwo>
+                  <LabelNormalTwo wd={25} label1={"Banka"} label2={item[columns.odemeDetay_banka_adi]} colors__={colors_.color_theme}></LabelNormalTwo>
+                  <LabelNormalTwo wd={25} label1={"IBAN"} label2={item[columns.odemeDetay_alici_iban]} colors__={colors_.color_theme}></LabelNormalTwo>
+                  <LabelNormalTwo wd={25} label1={"Ödeme Açıklaması"} label2={item[columns.odemeDetay_aciklama]} colors__={colors_.color_theme}></LabelNormalTwo>
+                  <LabelNormalTwo wd={25} label1={"Ödeme Tutarı"} label2={item[columns.odemeDetay_tutar]} colors__={colors_.color_theme}></LabelNormalTwo>
+
+                </View>
+              })
+            }
+
+            {line()}
+
+          </ScrollView>
+
+
+        </View>
 
       </View>
 
-    </View >
-
-    {
-      details && <Modal
+      <Modal
         transparent={true}
         animationType="slide"
-        visible={details}
+        visible={detailsApply}
         onRequestClose={() => { }}>
-        <View style={{ backgroundColor: colors_.color_white, alignContent: 'center', alignItems: 'center', width: '100%', height: '100%' }}>
-
-          <LActionBarDetails navigation={() => { setdetails(false) }} label={drawerLabel.Detay} />
-
-          <View style={{ backgroundColor: colors_.color_white, alignContent: 'center', alignItems: 'center', padding: 10, width: '100%', height: '100%' }}>
-
-
-            <LCard >
-              <View style={{ width: '100%', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                <Text>Onaylama</Text>
-                <View style={{ width: 60 }}>
-                  <BtnOne h={30} label={"Seç"} onClick={() => {
-                    setdetailsApply(true)
-                  }}></BtnOne>
-                </View>
-              </View>
-            </LCard>
-
-            <ScrollView nestedScrollEnabled={true} scrollIndicatorInsets={{ right: 1 }} style={{ width: '100%' }}>
-
-              {line()}
-
-              <LabelDetails mb={10} label1={"Proje Adı"} onClick={() => { alert('details') }}></LabelDetails>
-
-              <LabelNormalTwo label1={"Talep Tarihi"} label2={demodata[0].data1} colors__={colors_.color_theme}></LabelNormalTwo>
-              <LabelNormalTwo label1={"Firma Adı"} label2={demodata[0].data2} colors__={colors_.color_theme}></LabelNormalTwo>
-              <LabelNormalTwo label1={"Oluşturan"} label2={demodata[0].data3} colors__={colors_.color_theme}></LabelNormalTwo>
-              <LabelNormalTwo label1={"Alacaklı"} label2={demodata[0].data4} colors__={colors_.color_theme}></LabelNormalTwo>
-              <LabelNormalTwo label1={"Açıklama"} label2={demodata[0].data5} colors__={colors_.color_theme}></LabelNormalTwo>
-
-              <LabelNormal label1={"Lorem ipsum dolor sit amet consectetur. Dolor aliquam vulputate nunc eleifend eu"} cb={colors_.color_theme} fw='normal' ></LabelNormal>
-
-              {line()}
-
-              <LabelNormal fontsize={14} mb={10} label1={"Ek Bilgiler"}></LabelNormal>
-
-              <LabelNormalTwo label1={"Ödeme Türü"} label2={"Havale - Eft"} colors__={colors_.color_theme}></LabelNormalTwo>
-              <LabelNormalTwo label1={"Masraf Departmanı"} label2={"Malzeme Alım Giderleri"} colors__={colors_.color_theme}></LabelNormalTwo>
-              <LabelNormalTwo label1={"Masraf Merkezi"} label2={"Beton"} colors__={colors_.color_theme}></LabelNormalTwo>
-              <LabelNormalTwo label1={"Ödeme Yapılacak Şahıs/Firma"} label2={"Şirket 1"} colors__={colors_.color_theme}></LabelNormalTwo>
-              <LabelNormalTwo label1={"Hesap No/IBAN"} label2={"Garanti - TR00"} colors__={colors_.color_theme}></LabelNormalTwo>
-              <LabelNormalTwo label1={"Ödeme Tutarı"} label2={"1.000,00TL"} colors__={colors_.color_theme}></LabelNormalTwo>
-
-              <LabelNormal fontsize={12} mb={10} fw='normal' label1={"Ödeme Açıklaması"}></LabelNormal>
-
-              <LabelNormal label1={"Lorem ipsum dolor sit amet consectetur. Dolor aliquam vulputate nunc eleifend eu"} cb={colors_.color_theme} fw='normal' ></LabelNormal>
-
-            </ScrollView>
-
-
-          </View>
-        </View>
-      </Modal>
-    }
-
-    {
-      detailsApply && <Modal
-        transparent={true}
-        animationType="slide"
-        visible={details}
-        onRequestClose={() => { }}>
-        <View style={{ backgroundColor: colors_.color_white, alignContent: 'center', alignItems: 'center', width: '100%', height: '100%' }}>
+        <View style={{ ...style_.viewContainer, height: Platform.OS === 'ios' ? Dimensions.get('window').height - 80 : '100%', top: Platform.OS === 'ios' ? 50 : 0 }}>
 
           <LActionBarDetails fw='bold' navigation={() => {
-            // setdetails(false)
             setdetailsApply(false)
           }} label={drawerLabel.Onayla} />
 
           <View style={{ backgroundColor: colors_.color_white, alignContent: 'center', alignItems: 'center', padding: 10, width: '100%', height: '100%' }}>
 
+            {getOnay("Şantiye", "santiye-muhasebe", user_rol(usersR), Number(odemeOnay[columns.santiye_onay]), odemeOnay[columns.santiye_onay_kadi], odemeOnay[columns.santiye_onay_tarih], 0)}
 
-            <View style={{ backgroundColor: colors_.color_white, alignContent: 'center', alignItems: 'center', paddingLeft: 10, paddingRight: 10, width: '100%', height: '100%' }}>
+            {getOnay("Teknik Ofis", "teknik-ofis", user_rol(usersR), Number(odemeOnay[columns.teknikofis_onay]), odemeOnay[columns.teknikofis_onay_kadi], odemeOnay[columns.teknikofis_onay_tarih], 0)}
 
-              <LabelOptionsBtn label1={"Şantiye"} onClickYes={() => alert('İşlem onaylanacak')} onClickNo={() => alert('İşlem reddedilecek')}></LabelOptionsBtn>
+            {getOnay("Satın Alma", "satin-alma", user_rol(usersR), Number(odemeOnay[columns.satinalma_onay]), odemeOnay[columns.satinalma_onay_kadi], odemeOnay[columns.satinalma_onay_tarih], 0)}
 
-              <LabelNormalTwo mb={20} label1={"Teknik Ofis"} label2={"Onaylandı - Admin Hesap"} colors__={colors_.color_green}></LabelNormalTwo>
+            {getOnay("Mali Kontrol", "mali-kontrol", user_rol(usersR), Number(odemeOnay[columns.malikontrol_onay]), odemeOnay[columns.malikontrol_onay_kadi], odemeOnay[columns.malikontrol_onay_tarih], 0)}
 
-              <LabelNormalTwo mb={20} label1={"Satın Alma"} label2={"Reddedildi - Admin Hesap"} colors__={colors_.color_theme}></LabelNormalTwo>
+            {getOnay("Yönetim 1", "yonetici1", user_rol(usersR), Number(odemeOnay[columns.yonetim1_onay]), odemeOnay[columns.yonetim1_onay_kadi], odemeOnay[columns.yonetim1_onay_tarih], 1)}
 
-              <LabelOptionsBtn label1={"Şantiye"} onClickYes={() => alert('İşlem onaylanacak')} onClickNo={() => alert('İşlem reddedilecek')}></LabelOptionsBtn>
+            {getOnay("Yönetim 2", "yonetici2", user_rol(usersR), Number(odemeOnay[columns.yonetim2_onay]), odemeOnay[columns.yonetim2_onay_kadi], odemeOnay[columns.yonetim2_onay_tarih], 2)}
 
-              <LabelOptionsBtn label1={"Şantiye"} onClickYes={() => alert('İşlem onaylanacak')} onClickNo={() => alert('İşlem reddedilecek')}></LabelOptionsBtn>
+            {getOnay("Yönetim 3", "yonetici3", user_rol(usersR), Number(odemeOnay[columns.yonetim3_onay]), odemeOnay[columns.yonetim3_onay_kadi], odemeOnay[columns.yonetim3_onay_tarih], 3)}
 
-              <LabelOptionsBtn label1={"Şantiye"} onClickYes={() => alert('İşlem onaylanacak')} onClickNo={() => alert('İşlem reddedilecek')}></LabelOptionsBtn>
+            {getOnay("Finans", "finans", user_rol(usersR), Number(odemeOnay[columns.finans_onay]), odemeOnay[columns.finans_onay_kadi], odemeOnay[columns.finans_onay_tarih], 0)}
 
-              <BtnOne label={"Değişiklikleri Kaydet"} onClick={() => { alert('değişiklikler kaydedilecek') }}></BtnOne>
+            {/* </View> */}
+          </View>
+        </View>
+
+        {islemdetay.length > 0 && <ModalYesNo
+          label1={islemdetay[0]['p4']}
+          label2={islemdetay[0]['p5']}
+          loading={modalIslemOnay}
+          btnNo={() => {
+            setmodalIslemOnay(false)
+          }}
+          btnYes={() => {
+            setmodalIslemOnay(() => {
+              islemOnay()
+              return false
+            })
+          }}></ModalYesNo>}
+
+        {islemdetay.length > 0 && <Modal
+          transparent={true}
+          animationType="fade"
+          visible={modalIslemOnayRed}
+          onRequestClose={() => { }}>
+          <View style={{ ...style_.modalBackground }}>
+            <View style={{ ...style_.activityIndicatorWrapper }}>
+
+              <View style={{ width: '100%', padding: 5, justifyContent: 'space-around' }}>
+                <InputBoxNormal mt={true} label={"Reddedilme Sebebi"} inputOct={(val) => { setredSebebi(val) }} inputvalue={redSebebi}></InputBoxNormal>
+              </View>
+
+              <View style={{ width: '80%', height: 100, justifyContent: 'space-between' }}>
+
+                <BtnOne h={40} label={"Onayla"} onClick={() => {
+                  if (redSebebi === "") {
+                    setredSebebi("Red Sebebi Belirtilmemiş...")
+                    return
+                  }
+                  setmodalIslemOnayRed(false)
+                  setTimeout(() => {
+                    islemOnay()
+                  }, 100);
+
+                }} />
+
+                <BtnOne txtColor={colors_.color_black} bgColor={colors_.color_transparent} h={40} label={"Vazgeç"} onClick={() => {
+                  setmodalIslemOnayRed(false)
+                }} />
+
+              </View>
 
             </View>
           </View>
-        </View>
+        </Modal>
+        }
+
       </Modal>
-    }
 
-    {
-      modalAddData && <Modal
-        transparent={true}
-        animationType="slide"
-        visible={modalAddData}
-        onRequestClose={() => { }}>
-        <View style={{ backgroundColor: colors_.color_white, alignContent: 'center', alignItems: 'center', width: '100%', height: '100%' }}>
-
-          <LActionBarDetails fw='bold' navigation={() => { setmodalAddData(false) }} label={"Ödeme Ekle"} />
-
-          <View style={{ backgroundColor: colors_.color_white, alignContent: 'center', alignItems: 'center', padding: 10, width: '100%', height: '100%' }}>
-
-            <ScrollView nestedScrollEnabled={true} scrollIndicatorInsets={{ right: 1 }} style={{ width: '100%', marginBottom: 50 }}>
-
-              <LabelNormal label1={"Genel Bilgiler"} fw='normal' fontsize={14} op={0.7} mb={10}></LabelNormal>
-
-              <LabelNormal label1={"Evrak Türü"} fontsize={14} op={0.7} mb={10}></LabelNormal>
-
-              <DropdownP mb={10} data={dataPaymentMounth} dropStyle={{ width: '100%' }} touchStyle={{ width: '100%' }} dropContainerStyle={{ width: '88%' }} onChange={(val) => { setDrop(val) }} />
-
-              <LabelNormal label1={"Proje Adı"} fontsize={14} op={0.7} mb={10}></LabelNormal>
-
-              <DropdownP mb={10} data={dataPaymentMounth} dropStyle={{ width: '100%' }} touchStyle={{ width: '100%' }} dropContainerStyle={{ width: '88%' }} onChange={(val) => { setDrop(val) }} />
-
-              <LabelNormal label1={"Proje Kodu"} fontsize={14} op={0.7} mb={10}></LabelNormal>
-
-              <DropdownP mb={10} data={dataPaymentMounth} dropStyle={{ width: '100%' }} touchStyle={{ width: '100%' }} dropContainerStyle={{ width: '88%' }} onChange={(val) => { setDrop(val) }} />
-
-              <LabelNormal label1={"Talep Tarihi"} fontsize={14} op={0.7} mb={10}></LabelNormal>
-
-              <DropdownP img={imagecalendar({ width: 30, height: 30 })} mb={10} data={dataPaymentMounth} dropStyle={{ width: '100%' }} touchStyle={{ width: '100%' }} dropContainerStyle={{ width: '88%' }} onChange={(val) => { setDrop(val) }} />
-
-              <LabelNormal label1={"Şantiye Şefi"} fontsize={14} op={0.7} mb={10}></LabelNormal>
-
-              <DropdownP mb={10} data={dataPaymentMounth} dropStyle={{ width: '100%' }} touchStyle={{ width: '100%' }} dropContainerStyle={{ width: '88%' }} onChange={(val) => { setDrop(val) }} />
-
-              <LabelNormal label1={"Talep Oluşturan"} fontsize={14} op={0.7} mb={10}></LabelNormal>
-
-              <DropdownP mb={10} data={dataPaymentMounth} dropStyle={{ width: '100%' }} touchStyle={{ width: '100%' }} dropContainerStyle={{ width: '88%' }} onChange={(val) => { setDrop(val) }} />
-
-              <LabelNormal label1={"Dosya Yükle"} fontsize={14} op={0.7} mb={10}></LabelNormal>
-
-              <DropdownP img={imageattach({ width: 30, height: 30 })} mb={10} data={dataPaymentMounth} dropStyle={{ width: '100%' }} touchStyle={{ width: '100%' }} dropContainerStyle={{ width: '88%' }} onChange={(val) => { setDrop(val) }} />
-
-              {line()}
-
-              <LabelNormal label1={"Ödeme Bilgileri"} fw='normal' fontsize={14} op={0.7} mb={10}></LabelNormal>
-
-              <LabelNormal label1={"Ödeme Türü"} fontsize={14} op={0.7} mb={10}></LabelNormal>
-
-              <DropdownP mb={10} data={dataPaymentMounth} dropStyle={{ width: '100%' }} touchStyle={{ width: '100%' }} dropContainerStyle={{ width: '88%' }} onChange={(val) => { setDrop(val) }} />
-
-              <LabelNormal label1={"Masraf Departmanı"} fontsize={14} op={0.7} mb={10}></LabelNormal>
-
-              <DropdownP mb={10} data={dataPaymentMounth} dropStyle={{ width: '100%' }} touchStyle={{ width: '100%' }} dropContainerStyle={{ width: '88%' }} onChange={(val) => { setDrop(val) }} />
-
-              <LabelNormal label1={"Masraf Merkezi"} fontsize={14} op={0.7} mb={10}></LabelNormal>
-
-              <DropdownP mb={10} data={dataPaymentMounth} dropStyle={{ width: '100%' }} touchStyle={{ width: '100%' }} dropContainerStyle={{ width: '88%' }} onChange={(val) => { setDrop(val) }} />
-
-              <InputBoxNormal label={"Ödeme Yapılacak Şahıs Firma"} inputOct={(val) => { setinput1(val) }} inputvalue={input1}></InputBoxNormal>
-
-              <InputBoxNormal label={"Banka Adı"} inputOct={(val) => { setinput1(val) }} inputvalue={input1}></InputBoxNormal>
-
-              <InputBoxNormal label={"IBAN"} inputOct={(val) => { setinput1(val) }} inputvalue={input1}></InputBoxNormal>
-
-              <InputBoxNormal label={"Ödeme Tutarı"} inputOct={(val) => { setinput1(val) }} inputvalue={input1}></InputBoxNormal>
-
-              <InputBoxNormal label={"Açıklama"} inputOct={(val) => { setinput1(val) }} inputvalue={input1}></InputBoxNormal>
-
-              <View style={{ width: '100%', justifyContent: 'center', alignItems: 'center', marginBottom: 50, top: 10 }}>
-                <View style={{ width: '95%', justifyContent: 'center', alignItems: 'center' }}>
-                  <BtnOne h={40} label={"Ödemeyi Ekle"} onClick={() => {
-                    setmodalAddData(false)
-                  }}></BtnOne>
-                </View>
-              </View>
-
-            </ScrollView>
-
-          </View>
-
-        </View>
-      </Modal>
-    }
+    </Modal>
 
     <ModalUpdDel
+      add={userBtnDel()}
+      updatebtn={false}
       loading={modalyesnoupdatedel}
       btnUpdate={() => {
-        setmodalyesnoupdatedel(false)
-        setTimeout(() => {
-          setmodalAddData(true)
-        }, 200);
+
       }}
       btnDelete={() => {
         setmodalyesnoupdatedel(false)
@@ -395,31 +540,26 @@ const App = ({ navigation }) => {
 
     <ModalYesNo
       loading={modalyesno}
-      btnNo={() => { setmodalyesno(false) }}
+      btnNo={() => {
+        if (islemdetay.length > 0) {
+          setislemdetay(() => { return [] })
+        }
+        setmodalyesno(false)
+      }}
       btnYes={() => {
         setmodalyesno(false)
-        setTimeout(() => {
-
-        }, 200);
+        kayitSil(dinamikData[0])
       }}></ModalYesNo>
 
-    <ModalAlert loading={modalalert} label1={"Bu bilr uyarı mesajıdır...."} btnOk={() => { setmodalalert(false) }}></ModalAlert>
+    <ModalAlert loading={modalalert} label1={modalalertmsg} btnOk={() => {
+      setmodalalert(false)
+      setTimeout(() => {
+        getOperation(odemeType.odemeBekleyen)
+      }, 100);
+    }}></ModalAlert>
 
-    {< Prp loading={loading_} txt={lang_.loading} />}
+  </View >
 
-    {
-      loadingSplash && <Modal
-        transparent={true}
-        animationType="fade"
-        visible={loadingSplash}
-        onRequestClose={() => { }}>
-        <View style={{ backgroundColor: colors_.color_white, justifyContent: 'center', alignContent: 'center', alignItems: 'center', width: '100%', height: '100%' }}>
-          <Image style={{ backgroundColor: colors_.color_transparent, resizeMode: 'stretch' }} source={require('../images/logo.png')} />
-        </View>
-      </Modal>
-    }
-
-  </>
 }
 
 const style_ = StyleSheet.create({
@@ -428,6 +568,22 @@ const style_ = StyleSheet.create({
   },
   viewContainer: {
     width: '100%', height: '100%', justifyContent: 'flex-start', alignItems: 'center'
+  },
+  modalBackground: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: 'rgba(0, 0, 0, 0.5)'
+  },
+  activityIndicatorWrapper: {
+    width: '90%',
+    height: 250,
+    backgroundColor: colors_.color_white,
+    paddingTop: 5,
+    borderRadius: 5,
+    display: 'flex',
+    justifyContent: 'space-evenly',
+    alignItems: 'center',
   }
 })
 export default App;

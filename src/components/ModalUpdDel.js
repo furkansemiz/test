@@ -2,42 +2,40 @@ import React from 'react';
 import { Text, View, Modal, StyleSheet, TouchableOpacity } from 'react-native';
 import { colors_ } from '../staticData/ColorStyle';
 
-import { imagedel, imageedit } from '../staticData/ImagePath';
+import { imageclose, imagedel, imageedit } from '../staticData/ImagePath';
+import { add } from 'react-native-reanimated';
 
-const Prp = ({ loading, btnUpdate, btnDelete, btnCancel }) => {
-  return <>
-    <View style={styles.container}>
-      <Modal
-        transparent={true}
-        animationType="fade"
-        visible={loading}
-        onRequestClose={() => { }}>
-        <View style={styles.modalBackground}>
-          <View style={styles.activityIndicatorWrapper}>
+const Prp = ({ add = true, updatebtn = true, loading, btnUpdate, btnDelete, btnCancel }) => {
+  return <Modal
+    transparent={true}
+    animationType="fade"
+    visible={loading}
+    onRequestClose={() => { }}>
+    <View style={styles.modalBackground}>
+      <View style={styles.activityIndicatorWrapper}>
 
-            <View style={{ width: '80%', height: 100, justifyContent: 'space-between' }}>
+        <View style={{ width: '80%', height: 100, justifyContent: add ? 'space-between' : 'flex-end' }}>
 
-              <TouchableOpacity style={{ ...styles.btn }} onPress={() => { btnUpdate() }}>
-                {imageedit()}
-                <Text style={{ color: colors_.color_blue }}>Düzenle</Text>
-              </TouchableOpacity>
+          {updatebtn && <TouchableOpacity style={{ ...styles.btn }} onPress={() => { btnUpdate() }}>
+            {imageedit()}
+            <Text style={{ color: colors_.color_blue }}>Düzenle</Text>
+          </TouchableOpacity>}
 
-              <TouchableOpacity style={{ ...styles.btn, justifyContent: 'flex-start' }} onPress={() => { btnDelete() }}>
-                {imagedel()}
-                <Text style={{ marginLeft: 20, color: colors_.color_orange }}>Sil</Text>
-              </TouchableOpacity>
+          {add && <TouchableOpacity style={{ ...styles.btn, justifyContent: 'flex-start' }} onPress={() => { btnDelete() }}>
+            {imagedel()}
+            <Text style={{ marginLeft: 20, color: colors_.color_orange }}>Sil</Text>
+          </TouchableOpacity>}
 
-              <TouchableOpacity style={{ ...styles.btn }} onPress={() => { btnCancel() }}>
-                <Text style={{ left: 35, color: colors_.color_label_silver }}>Vazgeç</Text>
-              </TouchableOpacity>
+          <TouchableOpacity style={{ ...styles.btn }} onPress={() => { btnCancel() }}>
+            {imageclose()}
+            <Text style={{ color: colors_.color_label_silver }}>Vazgeç</Text>
+          </TouchableOpacity>
 
-            </View>
-
-          </View>
         </View>
-      </Modal>
+
+      </View>
     </View>
-  </>
+  </Modal>
 }
 
 const styles = StyleSheet.create({
@@ -64,7 +62,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   btn: {
-    width: '60%', justifyContent: 'space-between', flexDirection: 'row', alignItems: 'center'
+    width: '60%', justifyContent: add ? 'space-between' : 'center', flexDirection: 'row', alignItems: 'center'
   }
 });
 

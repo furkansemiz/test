@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, AppState, FlatList, Modal, ScrollView } from 'react-native';
+import { View, StyleSheet, FlatList, Modal, Dimensions, ScrollView, Platform } from 'react-native';
 import LActionBar from "../components/LActionBar";
 import LActionBarDetails from "../components/LActionBarDetails";
 
@@ -7,101 +7,65 @@ import Prp from "../components/Prp";
 import { drawerLabel } from '../staticData/tablesModel';
 import { lang_ } from '../staticData/tr';
 import { useSelector } from 'react-redux';
-import OdemelerTop from "../components/OdemelerTop";
 import InputBoxSearch from "../components/InputBoxSearch";
-import { imageattach, imagecalendar, imagefirma, imagekullanici, imagesearch } from '../staticData/ImagePath';
+import DataNull from "../components/DataNull";
+
+import { imagekullanici, imagesearch } from '../staticData/ImagePath';
 import LCard from "../components/LCard";
 import LabelNormalTwo from "../components/LabelNormalTwo";
 import LabelNormal from "../components/LabelNormal";
-import LabelDetails from "../components/LabelDetails";
 import LabelDetailsImg from "../components/LabelDetailsImg";
+import DropdownP from "../components/DropdownP";
 
-import BtnTwo from "../components/BtnTwo";
 import BtnOne from "../components/BtnOne";
-import LabelOptionsBtn from "../components/LabelOptionsBtn";
 import ModalYesNo from "../components/ModalYesNo";
 import ModalUpdDel from "../components/ModalUpdDel";
 import ModalAlert from "../components/ModalAlert";
-import DropdownP from "../components/DropdownP";
 import InputBoxNormal from "../components/InputBoxNormal";
-
-import { dataPaymentMounth } from '../staticData/StaticVariableMethod';
-
 import { colors_ } from '../staticData/ColorStyle';
-import { line } from '../components/Line';
-import { Image } from 'react-native';
+import { getKullaniciAll, setDellGlobal, setKullaniciAdd } from '../config/ApiHelper';
+import { columns } from '../config/ApiTablesCol';
+import { urls } from '../config/ApiUrl';
+import { compBorder, compOpacity, lblSize } from '../staticData/SizeStyle';
+import { searchStateMulti, strParser, user_token } from '../staticData/StaticVariableMethod';
 
 const App = ({ navigation }) => {
 
   const { usersR } = useSelector(state => state.usersR);
+  const { usersToken } = useSelector(state => state.usersToken);
+
   const [loading_, setLoading] = useState(false)
-
-  const [toplabelStat, settoplabelStat] = useState([{ data: true }, { data: false }, { data: false }, { data: false }])
-  const [loadingSplash, setLoadingSplash] = useState(false)
-
-  const [details, setdetails] = useState(false)
-  const [detailsApply, setdetailsApply] = useState(false)
 
   const [modalyesno, setmodalyesno] = useState(false)
   const [modalyesnoupdatedel, setmodalyesnoupdatedel] = useState(false)
   const [modalalert, setmodalalert] = useState(false)
   const [modalAddData, setmodalAddData] = useState(false)
   const [modalEditMode, setmodalEditMode] = useState(false)
-  const [search_, setSearch] = React.useState("");
-  const [drop, setDrop] = React.useState("");
-  const [input1, setinput1] = React.useState("");
+  const [modalalertmsg, setmodalalertmsg] = useState("")
+  const [dinamikData, setDinamikData] = useState([])
 
+  const [search, setSearch] = useState('');
+  const [filteredDataSource, setFilteredDataSource] = useState([]);
 
-  const [demodata, setdemodata] = useState([
-    {
-      id: 0,
-      data1: "Admin Hesap",
-      data2: "admin@admin.com",
-      data3: "Admin Hesap",
-      data4: "OLBA ENERJİ A.Ş.",
-      data5: "Merkez",
-    },
-    {
-      id: 1,
-      data1: "Admin Hesap",
-      data2: "admin@admin.com",
-      data3: "Admin Hesap",
-      data4: "OLBA ENERJİ A.Ş.",
-      data5: "Merkez",
-    },
-    {
-      id: 2,
-      data1: "Admin Hesap",
-      data2: "admin@admin.com",
-      data3: "Admin Hesap",
-      data4: "OLBA ENERJİ A.Ş.",
-      data5: "Merkez",
-    },
-    {
-      id: 3,
-      data1: "Admin Hesap",
-      data2: "admin@admin.com",
-      data3: "Admin Hesap",
-      data4: "OLBA ENERJİ A.Ş.",
-      data5: "Merkez",
-    },
-  ])
+  const [kullaniciName, setKullaniciName] = React.useState("");
+  const [kullaniciEmail, setKullaniciEmail] = React.useState("");
+  const [kullaniciPass, setKullaniciPass] = React.useState("");
+  const [kullaniciRole, setKullaniciRole] = React.useState("");
 
-  const handleAppStateChange = (nextAppState) => {
-    if (nextAppState === "active") {
-      setLoadingSplash(true)
-      setTimeout(() => {
-        setLoadingSplash(false)
-      }, 3000)
-    }
-  }
+  const [kullanicilar, setKullanicilar] = useState([])
+  const [kullaniciRoller, setKullaniciRoller] = useState([])
 
   useEffect(() => {
 
-    AppState.addEventListener('change', handleAppStateChange);
+    const subscribeFocus = navigation.addListener('focus', async () => {
+      setLoading(true)
+      getKullanicilarAll_()
+    })
 
-    const subscribeFocus = navigation.addListener('focus', () => { })
-    const subscribeBlur = navigation.addListener('blur', () => { })
+    const subscribeBlur = navigation.addListener('blur', () => {
+      setKullanicilar([])
+      stateClear()
+    })
 
     return () => {
       subscribeFocus()
@@ -110,156 +74,197 @@ const App = ({ navigation }) => {
 
   }, [navigation])
 
+  async function getKullanicilarAll_() {
 
-  return <>
-    <View style={{ ...style_.viewContainer }}>
+    const resp = await getKullaniciAll()
 
-      <LActionBar mb={-5} navigation={navigation} label={drawerLabel.Kullanicilar} addClick={() => {
-        setmodalEditMode(false)
-        setmodalAddData(true)
-      }} />
+    console.log("resp : ", resp);
+    setLoading(false)
+    setKullanicilar(resp[0])
+    setFilteredDataSource(resp[0])
+    setKullaniciRoller(resp[1])
+    stateClear()
 
-      <View style={{ ...style_.viewParent }}>
+  }
 
-        <InputBoxSearch sc={false} img={imagesearch()} tag={"Kullanıcı Ara"} inputvalue={search_} inputOct={(val) => { setSearch(val) }}></InputBoxSearch>
+  async function kullaniciAdd(kullaniciName_, kullaniciEmail, kullaniciPass, kullaniciRole, edit) {
+    if (kullaniciName_ === "" || kullaniciEmail === "" || kullaniciRole === "") {
+      setmodalalertmsg("Formda boş değer olamaz.")
+      setmodalalert(true)
+      return
+    }
+    stateClear()
+    setLoading(true)
 
-        {
-          demodata && <FlatList
-            data={demodata}
-            style={{ width: '100%', marginBottom: 50 }}
-            renderItem={({ item, index }) => {
-              return <>
-                <LCard key={item.id}>
+    const resp = await setKullaniciAdd(usersToken, user_token(usersR), kullaniciName_, kullaniciEmail, kullaniciPass, kullaniciRole, !edit ? urls.kullanici_ekle : urls.kullanici_duzenle + dinamikData[columns.id])
 
-                  <LabelDetailsImg img={imagekullanici()} label1={"User Bilgileri"} onClick={() => {
-                    setmodalyesnoupdatedel(true)
-                  }}></LabelDetailsImg>
+    if (Number(resp[columns.sonuc]) === 1) {
+      getKullanicilarAll_()
+    } else {
+      return { apiStatus: 0 }
+    }
+  }
 
-                  <View style={{ width: '85%' }}>
-                    <LabelNormalTwo label1={"Ad Soyad"} label2={demodata[0].data1} colors__={colors_.color_theme}></LabelNormalTwo>
-                    <LabelNormalTwo label1={"Kullanıcı Adı"} label2={demodata[0].data2} colors__={colors_.color_theme}></LabelNormalTwo>
-                    <LabelNormalTwo label1={"Kullanıcı Rolü"} label2={demodata[0].data3} colors__={colors_.color_theme}></LabelNormalTwo>
-                  </View>
+  async function kullaniciDell(item) {
+    stateClear()
+    setLoading(true)
+    const resp = await setDellGlobal(usersToken, user_token(usersR), urls.kullanici_sil + item[columns.id])
+    if (Number(resp[columns.sonuc]) === 1) {
+      getKullanicilarAll_()
+    } else {
+      return { apiStatus: 0 }
+    }
+  }
 
-                  {line()}
+  function stateClear() {
+    setKullaniciName("")
+    setKullaniciEmail("")
+    setKullaniciPass("")
+  }
 
-                  <LabelDetailsImg img={imagefirma()} label1={"Firma Bilgileri"} onClick={() => { setmodalyesnoupdatedel(true) }}></LabelDetailsImg>
+  return <View style={{ ...style_.viewContainer }}>
 
-                  <View style={{ width: '85%' }}>
-                    <LabelNormalTwo label1={"Şirket"} label2={demodata[0].data4} colors__={colors_.color_theme}></LabelNormalTwo>
-                    <LabelNormalTwo label1={"Şantiye"} label2={demodata[0].data5} colors__={colors_.color_theme}></LabelNormalTwo>
-                  </View>
 
-                </LCard>
-              </>
-            }}
-            keyExtractor={item => item.id}
-            ListHeaderComponent={() => <></>}
-            ListFooterComponent={() => <></>}
-          />
-        }
+    <LActionBar navigation={navigation} label={drawerLabel.Kullanicilar} addClick={() => {
+      setmodalEditMode(false)
+      setmodalAddData(true)
+    }} />
+
+    <View style={{ ...style_.viewParent }}>
+
+
+      <InputBoxSearch
+        searchParamA={"Kullanıcı Ara"}
+        searchValue={search} searchFunc={(text) => {
+          const { data_, text_ } = searchStateMulti(text, columns.kullanici_name, columns.kullanici_email, kullanicilar)
+          setFilteredDataSource(data_)
+          setSearch(text_)
+        }}
+        sc={false}
+        img={imagesearch()} />
+
+      {!loading_ && filteredDataSource.length === 0 && <DataNull />}
+
+      {
+        filteredDataSource.length > 0 && <FlatList
+          data={filteredDataSource}
+          style={{ width: '100%', marginBottom: 50 }}
+          renderItem={({ item, index }) => {
+            return <>
+              <LCard key={item.id}>
+
+                <LabelDetailsImg img={imagekullanici()} label1={"Kullanıcı Bilgileri"} onClick={() => {
+                  setDinamikData(item)
+                  setmodalyesnoupdatedel(true)
+                }}></LabelDetailsImg>
+
+                <View style={{ width: Dimensions.get('window').width - 40 }}>
+                  <LabelNormalTwo label1={"Ad Soyad"} label2={strParser(item[columns.kullanici_name], 30)} colors__={colors_.color_theme}></LabelNormalTwo>
+                  <LabelNormalTwo label1={"E-mail"} label2={strParser(item[columns.kullanici_email], 30)} colors__={colors_.color_theme}></LabelNormalTwo>
+                  <LabelNormalTwo label1={"Rolü"} label2={strParser(item[columns.kullanici_rol], 30)} colors__={colors_.color_theme}></LabelNormalTwo>
+                </View>
+
+              </LCard>
+            </>
+          }}
+          keyExtractor={item => item.id}
+          ListHeaderComponent={() => <></>}
+          ListFooterComponent={() => <></>}
+        />
+      }
+
+
+    </View>
+
+    {loading_ && < Prp loading={loading_} txt={lang_.loading} />}
+
+    <Modal
+      transparent={true}
+      animationType="slide"
+      visible={modalAddData}
+      onRequestClose={() => { }}>
+      <View style={{ ...style_.viewContainer, height: Platform.OS === 'ios' ? Dimensions.get('window').height - 80 : '100%', top: Platform.OS === 'ios' ? 50 : 0 }}>
+
+        <LActionBarDetails
+          editMode={modalEditMode}
+          fw='bold'
+          navigation={() => {
+            stateClear()
+            setmodalAddData(false)
+          }}
+          delClick={() => {
+            setmodalAddData(() => {
+              setmodalyesno(true)
+              return false
+            })
+          }}
+          label={modalEditMode ? "Kullanıcıyı Düzenle" : "Kullanıcı Ekle"} />
+
+        <View style={{ ...style_.viewParentModal }}>
+
+          <ScrollView nestedScrollEnabled={true} scrollIndicatorInsets={{ right: 1 }} style={{ width: '100%', marginBottom: 50 }}>
+
+            <LabelNormal label1={"Kullanıcı Bilgileri"} fw='normal' fontsize={lblSize.labelSizeSmX} op={compOpacity.opac} mb={compBorder.mrgBottomComplete}></LabelNormal>
+
+            <InputBoxNormal label={"Ad Soyad"} inputOct={(val) => { setKullaniciName(val) }} inputvalue={kullaniciName}></InputBoxNormal>
+
+            <InputBoxNormal label={"E-mail"} inputOct={(val) => { setKullaniciEmail(val) }} inputvalue={kullaniciEmail}></InputBoxNormal>
+
+            <InputBoxNormal label={"Şifre"} inputOct={(val) => { setKullaniciPass(val) }} inputvalue={kullaniciPass}></InputBoxNormal>
+
+            <LabelNormal label1={"Kullanıcı Rolü"} fontsize={lblSize.labelSizeSmX} op={compOpacity.opac} mb={compBorder.mrgBottomComplete}></LabelNormal>
+
+            {kullaniciRoller && <DropdownP dataDefauld={kullaniciRole === "" ? "Rol Seçiniz" : kullaniciRole} mb={compBorder.mrgBottomComplete} data={kullaniciRoller} onChange={(index, val) => { setKullaniciRole(val) }} />}
+
+            <View style={{ width: '100%', justifyContent: 'center', alignItems: 'center', marginBottom: 50, top: 10 }}>
+              <View style={{ width: '95%', justifyContent: 'center', alignItems: 'center' }}>
+                <BtnOne h={40} label={modalEditMode ? "Kullanıcıyı Düzenle" : "Kullanıcıyı Ekle"} onClick={() => {
+                  kullaniciAdd(kullaniciName, kullaniciEmail, kullaniciPass, kullaniciRole, modalEditMode)
+                }}></BtnOne>
+              </View>
+            </View>
+
+          </ScrollView>
+
+        </View>
 
       </View>
 
-    </View >
+      <ModalAlert loading={modalalert} label1={modalalertmsg} btnOk={() => { setmodalalert(false) }}></ModalAlert>
 
-    {
-      modalAddData && <Modal
-        transparent={true}
-        animationType="slide"
-        visible={modalAddData}
-        onRequestClose={() => { }}>
-        <View style={{ ...style_.viewContainerModal }}>
-
-          <LActionBarDetails
-            editMode={modalEditMode}
-            fw='bold'
-            navigation={() => { setmodalAddData(false) }}
-            delClick={() => { setmodalyesno(true) }}
-            label={modalEditMode ? "Kullanıcı Düzenle" : "Kullanıcı Ekle"} />
-
-
-          <View style={{ ...style_.viewParentModal }}>
-
-            <ScrollView nestedScrollEnabled={true} scrollIndicatorInsets={{ right: 1 }} style={{ width: '100%', marginBottom: 50 }}>
-
-              <LabelNormal label1={"Kullanıcı Bilgileri"} fw='normal' fontsize={14} op={0.7} mb={10}></LabelNormal>
-
-              <InputBoxNormal label={"Ad Soyad"} inputOct={(val) => { setinput1(val) }} inputvalue={input1}></InputBoxNormal>
-
-              <InputBoxNormal label={"Kullanıcı Adı"} inputOct={(val) => { setinput1(val) }} inputvalue={input1}></InputBoxNormal>
-
-              <LabelNormal label1={"Kullanıcı Rolü"} fontsize={14} op={0.7} mb={10}></LabelNormal>
-
-              <DropdownP mb={10} data={dataPaymentMounth} dropStyle={{ width: '100%' }} touchStyle={{ width: '100%' }} dropContainerStyle={{ width: '88%' }} onChange={(val) => { setDrop(val) }} />
-
-              {line()}
-
-              <LabelNormal label1={"Firma Bilgileri"} fw='normal' fontsize={14} op={0.7} mb={10}></LabelNormal>
-
-              <LabelNormal label1={"Şirket"} fontsize={14} op={0.7} mb={10}></LabelNormal>
-
-              <DropdownP mb={10} data={dataPaymentMounth} dropStyle={{ width: '100%' }} touchStyle={{ width: '100%' }} dropContainerStyle={{ width: '88%' }} onChange={(val) => { setDrop(val) }} />
-
-              <LabelNormal label1={"Şantiye"} fontsize={14} op={0.7} mb={10}></LabelNormal>
-
-              <DropdownP mb={10} data={dataPaymentMounth} dropStyle={{ width: '100%' }} touchStyle={{ width: '100%' }} dropContainerStyle={{ width: '88%' }} onChange={(val) => { setDrop(val) }} />
-
-              <View style={{ width: '100%', justifyContent: 'center', alignItems: 'center', marginBottom: 50, top: 10 }}>
-                <View style={{ width: '95%', justifyContent: 'center', alignItems: 'center' }}>
-                  <BtnOne h={40} label={modalEditMode ? "Kullanıcıyı Düzenle" : "Kullanıcıyı Ekle"} onClick={() => {
-                    setmodalAddData(false)
-                  }}></BtnOne>
-                </View>
-              </View>
-
-            </ScrollView>
-
-          </View>
-
-        </View>
-      </Modal>
-    }
+    </Modal>
 
     <ModalUpdDel
       loading={modalyesnoupdatedel}
       btnUpdate={() => {
-        setmodalEditMode(true)
-        setmodalyesnoupdatedel(false)
-        setTimeout(() => {
+        setmodalyesnoupdatedel(() => {
+          setKullaniciName(dinamikData[columns.kullanici_name])
+          setKullaniciEmail(dinamikData[columns.kullanici_email])
+          setKullaniciRole(dinamikData[columns.kullanici_rol])
+          setKullaniciPass("")
+          setmodalEditMode(true)
           setmodalAddData(true)
-        }, 200);
+          return false
+        })
       }}
       btnDelete={() => {
-        setmodalyesnoupdatedel(false)
-        setTimeout(() => {
+        setmodalyesnoupdatedel(() => {
           setmodalyesno(true)
-        }, 200);
+          return false
+        })
       }}
       btnCancel={() => { setmodalyesnoupdatedel(false) }} ></ModalUpdDel>
 
     <ModalYesNo
       loading={modalyesno}
       btnNo={() => { setmodalyesno(false) }}
-      btnYes={() => { setmodalyesno(false) }}></ModalYesNo>
+      btnYes={() => {
+        setmodalyesno(false)
+        kullaniciDell(dinamikData)
+      }}></ModalYesNo>
 
-    <ModalAlert loading={modalalert} label1={"Bu bilr uyarı mesajıdır...."} btnOk={() => { setmodalalert(false) }}></ModalAlert>
 
-    {< Prp loading={loading_} txt={lang_.loading} />}
-
-    {
-      loadingSplash && <Modal
-        transparent={true}
-        animationType="fade"
-        visible={loadingSplash}
-        onRequestClose={() => { }}>
-        <View style={{ backgroundColor: colors_.color_white, justifyContent: 'center', alignContent: 'center', alignItems: 'center', width: '100%', height: '100%' }}>
-          <Image style={{ backgroundColor: colors_.color_transparent, resizeMode: 'stretch' }} source={require('../images/logo.png')} />
-        </View>
-      </Modal>
-    }
-
-  </>
+  </View>
 }
 
 const style_ = StyleSheet.create({

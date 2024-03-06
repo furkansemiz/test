@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, AppState, FlatList, Modal, ScrollView } from 'react-native';
+import { View, StyleSheet, FlatList, Modal, Platform, Dimensions } from 'react-native';
 import LActionBar from "../components/LActionBar";
 import LActionBarDetails from "../components/LActionBarDetails";
 
@@ -7,237 +7,243 @@ import Prp from "../components/Prp";
 import { drawerLabel } from '../staticData/tablesModel';
 import { lang_ } from '../staticData/tr';
 import { useSelector } from 'react-redux';
-import OdemelerTop from "../components/OdemelerTop";
 import InputBoxSearch from "../components/InputBoxSearch";
-import { imageattach, imagecalendar, imagefirma, imagekullanici, imagesantiye, imagesearch } from '../staticData/ImagePath';
+import { imagesearch } from '../staticData/ImagePath';
 import LCard from "../components/LCard";
 import LabelNormalTwo from "../components/LabelNormalTwo";
 import LabelNormal from "../components/LabelNormal";
 import LabelDetails from "../components/LabelDetails";
-import LabelDetailsImg from "../components/LabelDetailsImg";
+import DataNull from "../components/DataNull";
 
-import BtnTwo from "../components/BtnTwo";
 import BtnOne from "../components/BtnOne";
-import LabelOptionsBtn from "../components/LabelOptionsBtn";
 import ModalYesNo from "../components/ModalYesNo";
 import ModalUpdDel from "../components/ModalUpdDel";
 import ModalAlert from "../components/ModalAlert";
 import DropdownP from "../components/DropdownP";
 import InputBoxNormal from "../components/InputBoxNormal";
-
-import { dataPaymentMounth } from '../staticData/StaticVariableMethod';
-
 import { colors_ } from '../staticData/ColorStyle';
-import { line } from '../components/Line';
-import { Image } from 'react-native';
+import { compBorder, compOpacity, lblSize } from '../staticData/SizeStyle';
+import { getFieldId, getDepartmanList, getFieldName, getMasrafAll, setDellGlobal, setMasrafAdd, getObjectToArray } from '../config/ApiHelper';
+import { columns } from '../config/ApiTablesCol';
+import { urls } from '../config/ApiUrl';
+import { searchStateMulti, strParser, user_token } from '../staticData/StaticVariableMethod';
 
 const App = ({ navigation }) => {
 
   const { usersR } = useSelector(state => state.usersR);
+  const { usersToken } = useSelector(state => state.usersToken);
+
   const [loading_, setLoading] = useState(false)
-
-  const [toplabelStat, settoplabelStat] = useState([{ data: true }, { data: false }, { data: false }, { data: false }])
-  const [loadingSplash, setLoadingSplash] = useState(false)
-
-  const [details, setdetails] = useState(false)
-  const [detailsApply, setdetailsApply] = useState(false)
 
   const [modalyesno, setmodalyesno] = useState(false)
   const [modalyesnoupdatedel, setmodalyesnoupdatedel] = useState(false)
   const [modalalert, setmodalalert] = useState(false)
+  const [modalalertmsg, setmodalalertmsg] = useState("")
   const [modalAddData, setmodalAddData] = useState(false)
   const [modalEditMode, setmodalEditMode] = useState(false)
+  const [dinamikData, setDinamikData] = useState([])
 
-  const [search_, setSearch] = React.useState("");
+  const [search, setSearch] = useState('');
+  const [filteredDataSource, setFilteredDataSource] = useState([]);
+
   const [drop, setDrop] = React.useState("");
-  const [input1, setinput1] = React.useState("");
+  const [masrafName, setMasrafName] = React.useState("");
 
-
-  const [demodata, setdemodata] = useState([
-    {
-      id: 0,
-      data1: "Avans",
-      data2: "Şantiye Giderleri",
-    },
-    {
-      id: 1,
-      data1: "Avans",
-      data2: "Personel Giderleri",
-    },
-    {
-      id: 2,
-      data1: "Gider 1",
-      data2: "Gider 1",
-    }
-  ])
-
-  const handleAppStateChange = (nextAppState) => {
-    if (nextAppState === "active") {
-      setLoadingSplash(true)
-      setTimeout(() => {
-        setLoadingSplash(false)
-      }, 3000)
-    }
-  }
+  const [masrafMerkezleri, setmasrafMerkezleri] = useState([])
+  const [departmanlar, setdepartmanlar] = useState([])
 
   useEffect(() => {
-
-    AppState.addEventListener('change', handleAppStateChange);
-
-    const subscribeFocus = navigation.addListener('focus', () => { })
-    const subscribeBlur = navigation.addListener('blur', () => { })
-
+    const subscribeFocus = navigation.addListener('focus', async () => {
+      setLoading(true)
+      getMasraflarAll_()
+    })
+    const subscribeBlur = navigation.addListener('blur', () => {
+      setmasrafMerkezleri([])
+      setdepartmanlar([])
+      stateClear()
+    })
     return () => {
       subscribeFocus()
       subscribeBlur()
     }
-
   }, [navigation])
 
-  function topClick(params) {
-    settoplabelStat((prevstate) => prevstate.filter((item, index) => {
-      if (index === params) {
-        item.data = true
-      } else {
-        item.data = false
-      }
-      return item
-    }))
+  async function getMasraflarAll_() {
+    const resp = await getMasrafAll()
+    setLoading(false)
+    setmasrafMerkezleri(resp[0])
+    setFilteredDataSource(resp[0])
+    setdepartmanlar(resp[1])
+    stateClear()
+  }
 
-    switch (params) {
-      case 0:
-        console.log("Bekleyenlere git");
-        break;
-      case 1:
-        console.log("Onaylananlara git");
-        break;
-      case 2:
-        console.log("Reddedilenlere git");
-        break;
-      case 3:
-        console.log("Tamamlananlara git");
-        break;
+  async function masrafAdd(masrafName, drop, edit) {
+    setmodalAddData(false)
+    if (masrafName === "") {
+      setmodalalertmsg("Masraf Adı boş olamaz.")
+      setmodalalert(true)
+      return
+    }
+    stateClear()
+    setLoading(true)
+
+    const resp = await setMasrafAdd(usersToken, user_token(usersR), masrafName, getFieldId(departmanlar, drop, columns.departman_adi), !edit ? urls.masraf_merkezi_ekle : urls.masraf_merkezi_duzenle + dinamikData[columns.id])
+
+    if (Number(resp[columns.sonuc]) === 1) {
+      getMasraflarAll_()
+    } else {
+      return { apiStatus: 0 }
     }
   }
 
-  return <>
-    <View style={{ ...style_.viewContainer }}>
+  async function masrafDel(item) {
+    stateClear()
+    setLoading(true)
+    const resp = await setDellGlobal(usersToken, user_token(usersR), urls.masraf_merkezi_sil + item[columns.id])
+    if (Number(resp[columns.sonuc]) === 1) {
+      getMasraflarAll_()
+    } else {
+      return { apiStatus: 0 }
+    }
+  }
 
-      <LActionBar navigation={navigation} label={drawerLabel.MasrafMer} addClick={() => {
-        setmodalEditMode(false)
-        setmodalAddData(true)
-      }} />
+  function stateClear() {
+    setMasrafName("")
+    setSearch("")
+  }
 
-      <View style={{ ...style_.viewParent }}>
+  return <View style={{ ...style_.viewContainer }}>
 
-        <InputBoxSearch sc={false} img={imagesearch()} tag={"Masraf Ara"} inputvalue={search_} inputOct={(val) => { setSearch(val) }}></InputBoxSearch>
+    <LActionBar navigation={navigation} label={drawerLabel.MasrafMer} addClick={() => {
+      setmodalEditMode(false)
+      setmodalAddData(true)
+    }} />
 
-        {
-          demodata && <FlatList
-            data={demodata}
-            style={{ width: '100%', marginBottom: 50 }}
-            renderItem={({ item }) => {
-              return <>
-                <LCard key={item.id}>
+    <View style={{ ...style_.viewParent }}>
 
-                  <LabelDetails mb={10} label1={"#" + (item.id + 1)} onClick={() => {
-                    setmodalEditMode(true)
-                    setmodalyesnoupdatedel(true)
-                  }}></LabelDetails>
+      {!loading_ && filteredDataSource.length === 0 && <DataNull />}
 
-                  <View style={{ width: '100%' }}>
-                    <LabelNormalTwo label1={"Masraf Adı"} label2={item.data1} colors__={colors_.color_theme}></LabelNormalTwo>
-                    <LabelNormalTwo label1={"Departman Adı"} label2={item.data2} colors__={colors_.color_theme}></LabelNormalTwo>
-                  </View>
+      <InputBoxSearch
+        searchParamA={"Masraf Merkezi Ara"}
+        searchValue={search} searchFunc={(text) => {
+          const { data_, text_ } = searchStateMulti(text, columns.masraf_adi, columns.departman_adi, masrafMerkezleri)
+          setFilteredDataSource(data_)
+          setSearch(text_)
+        }}
+        sc={false}
+        img={imagesearch()} />
 
-                </LCard>
-              </>
-            }}
-            keyExtractor={item => item.id}
-            ListHeaderComponent={() => <></>}
-            ListFooterComponent={() => <></>}
-          />
-        }
+      {
+        filteredDataSource && <FlatList
+          data={filteredDataSource}
+          style={{ width: '100%', marginBottom: 40 }}
+          renderItem={({ item }) => {
+            return <>
+              <LCard key={item.id}>
 
-      </View>
+                <LabelDetails mb={compBorder.mrgBottomComplete} label1={"#" + (item.id)} onClick={() => {
+                  setDinamikData(item)
+                  setmodalyesnoupdatedel(true)
+                }}></LabelDetails>
 
-    </View >
+                <View style={{ width: '100%' }}>
+                  <LabelNormalTwo label1={"Masraf Adı"} label2={strParser(item[columns.masraf_adi], 30)} colors__={colors_.color_theme}></LabelNormalTwo>
+                  <LabelNormalTwo label1={"Departman Adı"} label2={strParser(getFieldName(departmanlar, item[columns.departman_id], columns.departman_adi), 30)} colors__={colors_.color_theme}></LabelNormalTwo>
+                </View>
 
-    {
-      modalAddData && <Modal
-        transparent={true}
-        animationType="slide"
-        visible={modalAddData}
-        onRequestClose={() => { }}>
-        <View style={{ ...style_.viewContainerModal }}>
+              </LCard>
+            </>
+          }}
+          keyExtractor={item => item.id}
+          ListHeaderComponent={() => <></>}
+          ListFooterComponent={() => <></>}
+        />
+      }
 
-          <LActionBarDetails
-            editMode={modalEditMode}
-            fw='bold'
-            navigation={() => { setmodalAddData(false) }}
-            delClick={() => { setmodalyesno(true) }}
-            label={modalEditMode ? "Masrafı Düzenle" : "Masraf Ekle"} />
 
-          <View style={{ ...style_.viewParentModal }}>
+    </View>
 
-            <InputBoxNormal label={"Masraf Adı"} inputOct={(val) => { setinput1(val) }} inputvalue={input1}></InputBoxNormal>
+      {loading_ && < Prp txt={lang_.loading} />}
+      
+    <Modal
+      transparent={true}
+      animationType="slide"
+      visible={modalAddData}
+      onRequestClose={() => { }}>
+      <View style={{ ...style_.viewContainer, height: Platform.OS === 'ios' ? Dimensions.get('window').height - 80 : '100%', top: Platform.OS === 'ios' ? 50 : 0 }}>
 
-            <LabelNormal label1={"Departman"} fontsize={14} op={0.7} mb={10}></LabelNormal>
+        <LActionBarDetails
+          editMode={modalEditMode}
+          fw='bold'
+          navigation={() => {
+            stateClear()
+            setmodalAddData(false)
+          }}
+          delClick={() => {
+            setmodalAddData(() => {
+              setmodalyesno(true)
+              return false
+            })
+          }}
+          label={modalEditMode ? "Masrafı Düzenle" : "Masraf Ekle"} />
 
-            <DropdownP mb={10} data={dataPaymentMounth} dropStyle={{ width: '100%' }} touchStyle={{ width: '100%' }} dropContainerStyle={{ width: '88%' }} onChange={(val) => { setDrop(val) }} />
+        <View style={{ ...style_.viewParentModal }}>
 
-            <View style={{ width: '100%', justifyContent: 'center', alignItems: 'center', marginBottom: 50, top: 10 }}>
-              <View style={{ width: '95%', justifyContent: 'center', alignItems: 'center' }}>
-                <BtnOne h={40} label={modalEditMode ? "Masrafı Düzenle" : "Masraf Ekle"} onClick={() => {
-                  setmodalAddData(false)
-                }}></BtnOne>
-              </View>
+          <InputBoxNormal label={"Masraf Adı"} inputOct={(val) => { setMasrafName(val) }} inputvalue={masrafName}></InputBoxNormal>
+
+          <LabelNormal label1={"Departman"} fontsize={lblSize.labelSizeSmX} op={compOpacity.opac} mb={compBorder.mrgBottomComplete}></LabelNormal>
+
+          {departmanlar && <DropdownP
+            mb={compBorder.mrgBottomComplete}
+            dataDefauld={modalEditMode ? getFieldName(departmanlar, dinamikData[columns.departman_id], columns.departman_adi) : "Departman Seçiniz"}
+            data={getObjectToArray(departmanlar, columns.departman_adi)}
+            onChange={(index, val) => { setDrop(val) }} />}
+
+          <View style={{ width: '100%', justifyContent: 'center', alignItems: 'center', marginBottom: 50, top: 10 }}>
+            <View style={{ width: '95%', justifyContent: 'center', alignItems: 'center' }}>
+              <BtnOne h={40} label={modalEditMode ? "Masrafı Düzenle" : "Masraf Ekle"} onClick={() => {
+                masrafAdd(masrafName, drop, modalEditMode)
+              }}></BtnOne>
             </View>
-
           </View>
 
         </View>
-      </Modal>
-    }
+
+      </View>
+
+      <ModalAlert loading={modalalert} label1={modalalertmsg} btnOk={() => { setmodalalert(false) }}></ModalAlert>
+
+    </Modal>
 
     <ModalUpdDel
       loading={modalyesnoupdatedel}
       btnUpdate={() => {
-        setmodalyesnoupdatedel(false)
-        setTimeout(() => {
+        setmodalyesnoupdatedel(() => {
+          setDrop(getFieldName(departmanlar, dinamikData[columns.departman_id], columns.departman_adi))
+          setMasrafName(dinamikData[columns.masraf_adi])
+          setmodalEditMode(true)
           setmodalAddData(true)
-        }, 200);
+          return false
+        })
       }}
       btnDelete={() => {
-        setmodalyesnoupdatedel(false)
-        setTimeout(() => {
+        setmodalyesnoupdatedel(() => {
           setmodalyesno(true)
-        }, 200);
+          return false
+        })
       }}
       btnCancel={() => { setmodalyesnoupdatedel(false) }} ></ModalUpdDel>
 
     <ModalYesNo
       loading={modalyesno}
       btnNo={() => { setmodalyesno(false) }}
-      btnYes={() => { setmodalyesno(false) }}></ModalYesNo>
+      btnYes={() => {
+        setmodalyesno(false)
+        masrafDel(dinamikData)
+      }}></ModalYesNo>
 
-    <ModalAlert loading={modalalert} label1={"Bu bilr uyarı mesajıdır...."} btnOk={() => { setmodalalert(false) }}></ModalAlert>
 
-    {< Prp loading={loading_} txt={lang_.loading} />}
-
-    {
-      loadingSplash && <Modal
-        transparent={true}
-        animationType="fade"
-        visible={loadingSplash}
-        onRequestClose={() => { }}>
-        <View style={{ backgroundColor: colors_.color_white, justifyContent: 'center', alignContent: 'center', alignItems: 'center', width: '100%', height: '100%' }}>
-          <Image style={{ backgroundColor: colors_.color_transparent, resizeMode: 'stretch' }} source={require('../images/logo.png')} />
-        </View>
-      </Modal>
-    }
-
-  </>
+  </View>
 }
 
 const style_ = StyleSheet.create({

@@ -12,4 +12,12 @@ const lblSize = {
     labelSizeLg: 18,
 }
 
-export { lblSize, btnSize }
+const compBorder = {
+    mrgBottomComplete: 10,
+}
+
+const compOpacity = {
+    opac: 0.7
+}
+
+export { lblSize, btnSize, compBorder, compOpacity }

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, AppState, FlatList, Modal, ScrollView } from 'react-native';
+import { View, StyleSheet, FlatList, Modal, Dimensions, Platform } from 'react-native';
 import LActionBar from "../components/LActionBar";
 import LActionBarDetails from "../components/LActionBarDetails";
 
@@ -7,261 +7,238 @@ import Prp from "../components/Prp";
 import { drawerLabel } from '../staticData/tablesModel';
 import { lang_ } from '../staticData/tr';
 import { useSelector } from 'react-redux';
-import OdemelerTop from "../components/OdemelerTop";
 import InputBoxSearch from "../components/InputBoxSearch";
-import { imageattach, imagecalendar, imagefirma, imagekullanici, imagesearch } from '../staticData/ImagePath';
+import { imagesearch } from '../staticData/ImagePath';
 import LCard from "../components/LCard";
 import LabelNormalTwo from "../components/LabelNormalTwo";
-import LabelNormal from "../components/LabelNormal";
 import LabelDetails from "../components/LabelDetails";
-import LabelDetailsImg from "../components/LabelDetailsImg";
+import DataNull from "../components/DataNull";
 
-import BtnTwo from "../components/BtnTwo";
 import BtnOne from "../components/BtnOne";
-import LabelOptionsBtn from "../components/LabelOptionsBtn";
 import ModalYesNo from "../components/ModalYesNo";
 import ModalUpdDel from "../components/ModalUpdDel";
 import ModalAlert from "../components/ModalAlert";
-import DropdownP from "../components/DropdownP";
 import InputBoxNormal from "../components/InputBoxNormal";
-
-import { dataPaymentMounth } from '../staticData/StaticVariableMethod';
-
 import { colors_ } from '../staticData/ColorStyle';
-import { line } from '../components/Line';
-import { Image } from 'react-native';
+import { compBorder } from '../staticData/SizeStyle';
+import { getFirmalarAll, setDellGlobal, setFirmaAdd } from '../config/ApiHelper';
+import { columns } from '../config/ApiTablesCol';
+import { urls } from '../config/ApiUrl';
+import { searchStateMulti, strParser, user_token } from '../staticData/StaticVariableMethod';
 
 const App = ({ navigation }) => {
 
   const { usersR } = useSelector(state => state.usersR);
+  const { usersToken } = useSelector(state => state.usersToken);
+
   const [loading_, setLoading] = useState(false)
-
-  const [toplabelStat, settoplabelStat] = useState([{ data: true }, { data: false }, { data: false }, { data: false }])
-  const [loadingSplash, setLoadingSplash] = useState(false)
-
-  const [details, setdetails] = useState(false)
-  const [detailsApply, setdetailsApply] = useState(false)
 
   const [modalyesno, setmodalyesno] = useState(false)
   const [modalyesnoupdatedel, setmodalyesnoupdatedel] = useState(false)
   const [modalalert, setmodalalert] = useState(false)
   const [modalAddData, setmodalAddData] = useState(false)
   const [modalEditMode, setmodalEditMode] = useState(false)
+  const [modalalertmsg, setmodalalertmsg] = useState("")
+  const [dinamikData, setDinamikData] = useState([])
 
-  const [search_, setSearch] = React.useState("");
-  const [drop, setDrop] = React.useState("");
-  const [input1, setinput1] = React.useState("");
+  const [search, setSearch] = useState('');
+  const [filteredDataSource, setFilteredDataSource] = useState([]);
 
-
-  const [demodata, setdemodata] = useState([
-    {
-      id: 0,
-      data1: "ALP İNŞAAT SANAYİ VE TİC",
-      data2: "5500530935",
-    },
-    {
-      id: 1,
-      data1: "ALP İNŞAAT SANAYİ VE TİC",
-      data2: "5500530935",
-    },
-    {
-      id: 2,
-      data1: "ALP İNŞAAT SANAYİ VE TİC",
-      data2: "5500530935",
-    },
-    {
-      id: 3,
-      data1: "ALP İNŞAAT SANAYİ VE TİC",
-      data2: "5500530935",
-    },
-    {
-      id: 4,
-      data1: "ALP İNŞAAT SANAYİ VE TİC",
-      data2: "5500530935",
-    },
-    {
-      id: 5,
-      data1: "ALP İNŞAAT SANAYİ VE TİC",
-      data2: "5500530935",
-    },
-    {
-      id: 6,
-      data1: "ALP İNŞAAT SANAYİ VE TİC",
-      data2: "5500530935",
-    },
-  ])
-
-  const handleAppStateChange = (nextAppState) => {
-    if (nextAppState === "active") {
-      setLoadingSplash(true)
-      setTimeout(() => {
-        setLoadingSplash(false)
-      }, 3000)
-    }
-  }
+  const [firmaName, setfirmaName] = React.useState("");
+  const [firmaVkn, setfirmaVkn] = React.useState("");
+  const [firmalar, setFirmalar] = useState([])
 
   useEffect(() => {
+    const subscribeFocus = navigation.addListener('focus', async () => {
 
-    AppState.addEventListener('change', handleAppStateChange);
-
-    const subscribeFocus = navigation.addListener('focus', () => { })
-    const subscribeBlur = navigation.addListener('blur', () => { })
-
+      setLoading(true)
+      getFirmalarAll_()
+    })
+    const subscribeBlur = navigation.addListener('blur', () => {
+      setFirmalar([])
+      stateClear()
+    })
     return () => {
       subscribeFocus()
       subscribeBlur()
     }
-
   }, [navigation])
 
-  function topClick(params) {
-    settoplabelStat((prevstate) => prevstate.filter((item, index) => {
-      if (index === params) {
-        item.data = true
-      } else {
-        item.data = false
-      }
-      return item
-    }))
+  async function getFirmalarAll_() {
+    const resp = await getFirmalarAll()
+    setLoading(false)
+    setFirmalar(resp)
+    setFilteredDataSource(resp)
+    stateClear()
+  }
 
-    switch (params) {
-      case 0:
-        console.log("Bekleyenlere git");
-        break;
-      case 1:
-        console.log("Onaylananlara git");
-        break;
-      case 2:
-        console.log("Reddedilenlere git");
-        break;
-      case 3:
-        console.log("Tamamlananlara git");
-        break;
+  async function firmalarAdd(firmaName_, firmaVkn_, edit) {
+    if (firmaName_ === "" || firmaVkn_ === "") {
+      setmodalalertmsg("Formda boş değer olamaz.")
+      setmodalalert(true)
+      return
+    }
+    stateClear()
+    setLoading(true)
+
+    const resp = await setFirmaAdd(usersToken, user_token(usersR), firmaName_, firmaVkn_, !edit ? urls.firma_ekle : urls.firma_duzenle + dinamikData[columns.id])
+
+    if (Number(resp[columns.sonuc]) === 1) {
+      getFirmalarAll_()
+    } else {
+      return { apiStatus: 0 }
     }
   }
 
-  return <>
-    <View style={{ ...style_.viewContainer }}>
+  async function firmaDel(item) {
+    stateClear()
+    setLoading(true)
+    const resp = await setDellGlobal(usersToken, user_token(usersR), urls.firma_sil + item[columns.id])
+    if (Number(resp[columns.sonuc]) === 1) {
+      getFirmalarAll_()
+    } else {
+      return { apiStatus: 0 }
+    }
+  }
 
-      <LActionBar navigation={navigation} label={drawerLabel.Firmalar} addClick={() => {
-        setmodalEditMode(false)
-        setmodalAddData(true)
-      }} />
+  function stateClear() {
+    setfirmaName("")
+    setfirmaVkn("")
+    setSearch("")
+  }
 
-      <View style={{ ...style_.viewParent }}>
+  return <View style={{ ...style_.viewContainer }}>
 
-        <InputBoxSearch sc={false} img={imagesearch()} tag={"Firma Ara"} inputvalue={search_} inputOct={(val) => { setSearch(val) }}></InputBoxSearch>
 
-        {
-          demodata && <FlatList
-            data={demodata}
-            style={{ width: '100%', marginBottom: 50 }}
-            renderItem={({ item, index }) => {
-              return <>
-                <LCard key={item.id}>
+    <LActionBar navigation={navigation} label={drawerLabel.Firmalar} addClick={() => {
+      setmodalEditMode(false)
+      setmodalAddData(true)
+    }} />
 
-                  <LabelDetailsImg img={imagefirma()} label1={"Firma Bilgileri"} onClick={() => {
-                    setmodalEditMode(true)
-                    setmodalyesnoupdatedel(true)
-                  }}></LabelDetailsImg>
 
-                  <View style={{ width: '85%' }}>
-                    <LabelNormalTwo label1={"Firma Adı"} label2={demodata[0].data1} colors__={colors_.color_theme}></LabelNormalTwo>
-                    <LabelNormalTwo label1={"Firma KN"} label2={demodata[0].data2} colors__={colors_.color_theme}></LabelNormalTwo>
-                  </View>
+    <View style={{ ...style_.viewParent }}>
 
-                </LCard>
-              </>
-            }}
-            keyExtractor={item => item.id}
-            ListHeaderComponent={() => <></>}
-            ListFooterComponent={() => <></>}
-          />
-        }
 
-      </View>
+      <InputBoxSearch
+        searchParamA={"Firma Ara"}
+        searchValue={search} searchFunc={(text) => {
+          const { data_, text_ } = searchStateMulti(text, columns.firma_ad, columns.firma_vkn, firmalar)
+          setFilteredDataSource(data_)
+          setSearch(text_)
+        }}
+        sc={false}
+        img={imagesearch()} />
 
-    </View >
+      {!loading_ && filteredDataSource.length === 0 && <DataNull />}
 
-    {
-      modalAddData && <Modal
-        transparent={true}
-        animationType="slide"
-        visible={modalAddData}
-        onRequestClose={() => { }}>
-        <View style={{ ...style_.viewContainerModal }}>
+      {
+        filteredDataSource && <FlatList
+          data={filteredDataSource}
+          style={{ width: '100%', marginBottom: 50 }}
+          renderItem={({ item, index }) => {
+            return <>
+              <LCard key={item.id}>
 
-          <LActionBarDetails
-            editMode={modalEditMode}
-            fw='bold'
-            navigation={() => { setmodalAddData(false) }}
-            delClick={() => { setmodalyesno(true) }}
-            label={modalEditMode ? "Firma Düzenle" : "Firma Ekle"} />
+                <LabelDetails mb={compBorder.mrgBottomComplete} label1={"#" + (item.id + 1)} onClick={() => {
+                  setDinamikData(item)
+                  setmodalyesnoupdatedel(true)
+                }}></LabelDetails>
 
-          <View style={{ ...style_.viewParentModal }}>
+                <View style={{ width: Dimensions.get('window').width - 40 }}>
 
-            <ScrollView nestedScrollEnabled={true} scrollIndicatorInsets={{ right: 1 }} style={{ width: '100%', marginBottom: 50 }}>
+                  <LabelNormalTwo label1={"Firma Adı"} label2={strParser(item[columns.firma_ad], 30)} colors__={colors_.color_theme}></LabelNormalTwo>
 
-              <LabelNormal label1={"Firma Bilgileri"} fw='normal' fontsize={14} op={0.7} mb={10}></LabelNormal>
+                  <LabelNormalTwo label1={"Firma vkn"} label2={strParser(item[columns.firma_vkn], 40)} colors__={colors_.color_theme}></LabelNormalTwo>
 
-              <InputBoxNormal label={"Firma KN"} inputOct={(val) => { setinput1(val) }} inputvalue={input1}></InputBoxNormal>
-
-              <InputBoxNormal label={"Firma Adı"} inputOct={(val) => { setinput1(val) }} inputvalue={input1}></InputBoxNormal>
-
-              <View style={{ width: '100%', justifyContent: 'center', alignItems: 'center', marginBottom: 50, top: 10 }}>
-                <View style={{ width: '95%', justifyContent: 'center', alignItems: 'center' }}>
-                  <BtnOne h={40} label={modalEditMode ? "Firmayı Düzenle" :"Firmayı Ekle"} onClick={() => {
-                    setmodalAddData(false)
-                  }}></BtnOne>
                 </View>
-              </View>
 
-            </ScrollView>
+              </LCard>
+            </>
+          }}
+          keyExtractor={item => item.id}
+          ListHeaderComponent={() => <></>}
+          ListFooterComponent={() => <></>}
+        />
+      }
 
+
+    </View>
+
+      {loading_ && < Prp txt={lang_.loading} />}
+
+    <Modal
+      transparent={true}
+      animationType="slide"
+      visible={modalAddData}
+      onRequestClose={() => { }}>
+      <View style={{ ...style_.viewContainer, height: Platform.OS === 'ios' ? Dimensions.get('window').height - 80 : '100%', top: Platform.OS === 'ios' ? 50 : 0 }}>
+
+        <LActionBarDetails
+          editMode={modalEditMode}
+          fw='bold'
+          navigation={() => {
+            stateClear()
+            setmodalAddData(false)
+          }}
+          delClick={() => {
+            setmodalAddData(() => {
+              setmodalyesno(true)
+              return false
+            })
+          }}
+          label={modalEditMode ? "Firmayı Düzenle" : "Firma Ekle"} />
+
+        <View style={{ ...style_.viewParentModal }}>
+
+          <InputBoxNormal label={"Firma Adı"} inputOct={(val) => { setfirmaName(val) }} inputvalue={firmaName}></InputBoxNormal>
+
+          <InputBoxNormal label={"Firma Vkn"} inputOct={(val) => { setfirmaVkn(val) }} inputvalue={firmaVkn}></InputBoxNormal>
+
+          <View style={{ width: '100%', justifyContent: 'center', alignItems: 'center', marginBottom: 50, top: 10 }}>
+            <View style={{ width: '95%', justifyContent: 'center', alignItems: 'center' }}>
+              <BtnOne h={40} label={modalEditMode ? "Firma Düzenle" : "Firma Ekle"} onClick={() => {
+                firmalarAdd(firmaName, firmaVkn, modalEditMode)
+              }}></BtnOne>
+            </View>
           </View>
 
         </View>
-      </Modal>
-    }
+
+      </View>
+
+    <ModalAlert loading={modalalert} label1={modalalertmsg} btnOk={() => { setmodalalert(false) }}></ModalAlert>
+
+    </Modal>
+
 
     <ModalUpdDel
       loading={modalyesnoupdatedel}
       btnUpdate={() => {
-        setmodalyesnoupdatedel(false)
-        setTimeout(() => {
+        setmodalyesnoupdatedel(() => {
+          setfirmaName(dinamikData[columns.firma_ad])
+          setfirmaVkn(dinamikData[columns.firma_vkn])
+          setmodalEditMode(true)
           setmodalAddData(true)
-        }, 200);
+          return false
+        })
       }}
       btnDelete={() => {
-        setmodalyesnoupdatedel(false)
-        setTimeout(() => {
+        setmodalyesnoupdatedel(() => {
           setmodalyesno(true)
-        }, 200);
+          return false
+        })
       }}
       btnCancel={() => { setmodalyesnoupdatedel(false) }} ></ModalUpdDel>
 
     <ModalYesNo
       loading={modalyesno}
       btnNo={() => { setmodalyesno(false) }}
-      btnYes={() => { setmodalyesno(false) }}></ModalYesNo>
+      btnYes={() => {
+        setmodalyesno(false)
+        firmaDel(dinamikData)
+      }}></ModalYesNo>
 
-    <ModalAlert loading={modalalert} label1={"Bu bilr uyarı mesajıdır...."} btnOk={() => { setmodalalert(false) }}></ModalAlert>
-
-    {< Prp loading={loading_} txt={lang_.loading} />}
-
-    {
-      loadingSplash && <Modal
-        transparent={true}
-        animationType="fade"
-        visible={loadingSplash}
-        onRequestClose={() => { }}>
-        <View style={{ backgroundColor: colors_.color_white, justifyContent: 'center', alignContent: 'center', alignItems: 'center', width: '100%', height: '100%' }}>
-          <Image style={{ backgroundColor: colors_.color_transparent, resizeMode: 'stretch' }} source={require('../images/logo.png')} />
-        </View>
-      </Modal>
-    }
-
-  </>
+  </View>
 }
 
 const style_ = StyleSheet.create({

@@ -4,36 +4,32 @@ import { colors_ } from '../staticData/ColorStyle';
 import BtnOne from "../components/BtnOne";
 import { lblSize } from '../staticData/SizeStyle';
 
-const Prp = ({ loading, label1, label2, btnYes, btnNo }) => {
-  return <>
-    <View style={styles.container}>
-      <Modal
-        transparent={true}
-        animationType="fade"
-        visible={loading}
-        onRequestClose={() => { }}>
-        <View style={styles.modalBackground}>
-          <View style={styles.activityIndicatorWrapper}>
+const Prp = ({ loading, label1 = "Kayıt Silinsin mi?", label2 = "Bu işlem kalıcı bir işlemdir. Silinen kayıt geri getirilemez!", btnYes, btnNo }) => {
+  return <Modal
+    transparent={true}
+    animationType="fade"
+    visible={loading}
+    onRequestClose={() => { }}>
+    <View style={styles.modalBackground}>
+      <View style={styles.activityIndicatorWrapper}>
 
-            <View style={{ width: '100%', justifyContent: 'space-around' }}>
-              <Text style={{ marginBottom: 20, fontWeight: 'bold', color: 'black', fontSize: lblSize.labelSizeLg, width: '100%', textAlign: 'center' }} >{"Kayıt Silinsin mi?"}</Text>
+        <View style={{ width: '100%', justifyContent: 'space-around' }}>
+          <Text style={{ marginBottom: 20, fontWeight: 'bold', color: 'black', fontSize: lblSize.labelSizeLg, width: '100%', textAlign: 'center' }} >{label1}</Text>
 
-              <Text style={{ fontSize: lblSize.labelSizeSmX, width: '100%', textAlign: 'center' }} >{"Bu işlem kalıcı bir işlemdir. Silinen kayıt geri getirilemez!"}</Text>
-            </View>
-
-            <View style={{ width: '80%', height: 100, justifyContent: 'space-between' }}>
-
-              <BtnOne h={40} label={"Onayla"} onClick={() => { btnYes() }}></BtnOne>
-
-              <BtnOne txtColor={colors_.color_black} bgColor={colors_.color_transparent} h={40} label={"Vazgeç"} onClick={() => { btnNo() }}></BtnOne>
-
-            </View>
-
-          </View>
+          <Text style={{ fontSize: lblSize.labelSizeSmX, width: '100%', textAlign: 'center' }} >{label2}</Text>
         </View>
-      </Modal>
+
+        <View style={{ width: '80%', height: 100, justifyContent: 'space-between' }}>
+
+          <BtnOne h={40} label={"Onayla"} onClick={() => { btnYes() }}></BtnOne>
+
+          <BtnOne txtColor={colors_.color_black} bgColor={colors_.color_transparent} h={40} label={"Vazgeç"} onClick={() => { btnNo() }}></BtnOne>
+
+        </View>
+
+      </View>
     </View>
-  </>
+  </Modal>
 }
 
 const styles = StyleSheet.create({

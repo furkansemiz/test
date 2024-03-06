@@ -13,7 +13,8 @@ const App = ({ img, label1 }) => {
       alignItems: 'center'
     },
     view: {
-      width: '90%',
+      marginBottom:10,
+      width: '100%',
       alignItems: 'center',
       flexDirection: 'row',
       justifyContent: 'space-between'
@@ -27,7 +28,7 @@ const App = ({ img, label1 }) => {
       color: colors_.color_lbl1
     },
     viewParent:{
-      width:'90%',
+      width:'100%',
       justifyContent:'flex-start',
       alignItems:'center',
       flexDirection:'row'

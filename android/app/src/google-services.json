@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "265163573901",
+    "project_id": "alpholding-7e904",
+    "storage_bucket": "alpholding-7e904.appspot.com"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:265163573901:android:2f6e0c5712b0c33b2b70c4",
+        "android_client_info": {
+          "package_name": "com.alp_holding"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAErxYxmCZr5rLPOu4vIYcT1gLIk3zmrC4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

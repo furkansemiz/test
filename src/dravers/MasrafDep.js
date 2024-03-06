@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, AppState, FlatList, Modal, ScrollView } from 'react-native';
+import { View, StyleSheet, FlatList, Modal, Dimensions, Platform } from 'react-native';
 import LActionBar from "../components/LActionBar";
 import LActionBarDetails from "../components/LActionBarDetails";
 
@@ -7,229 +7,225 @@ import Prp from "../components/Prp";
 import { drawerLabel } from '../staticData/tablesModel';
 import { lang_ } from '../staticData/tr';
 import { useSelector } from 'react-redux';
-import OdemelerTop from "../components/OdemelerTop";
 import InputBoxSearch from "../components/InputBoxSearch";
-import { imageattach, imagecalendar, imagefirma, imagekullanici, imagesantiye, imagesearch } from '../staticData/ImagePath';
+import { imagesearch } from '../staticData/ImagePath';
 import LCard from "../components/LCard";
 import LabelNormalTwo from "../components/LabelNormalTwo";
-import LabelNormal from "../components/LabelNormal";
 import LabelDetails from "../components/LabelDetails";
-import LabelDetailsImg from "../components/LabelDetailsImg";
+import DataNull from "../components/DataNull";
 
-import BtnTwo from "../components/BtnTwo";
 import BtnOne from "../components/BtnOne";
-import LabelOptionsBtn from "../components/LabelOptionsBtn";
 import ModalYesNo from "../components/ModalYesNo";
 import ModalUpdDel from "../components/ModalUpdDel";
 import ModalAlert from "../components/ModalAlert";
-import DropdownP from "../components/DropdownP";
 import InputBoxNormal from "../components/InputBoxNormal";
-
-import { dataPaymentMounth } from '../staticData/StaticVariableMethod';
-
 import { colors_ } from '../staticData/ColorStyle';
-import { line } from '../components/Line';
-import { Image } from 'react-native';
+import { compBorder } from '../staticData/SizeStyle';
+import { getDepartmanlarAll, setDellGlobal, setDepartmanAdd } from '../config/ApiHelper';
+import { columns } from '../config/ApiTablesCol';
+import { urls } from '../config/ApiUrl';
+import { searchState, searchStateMulti, strParser, user_token } from '../staticData/StaticVariableMethod';
 
 const App = ({ navigation }) => {
 
   const { usersR } = useSelector(state => state.usersR);
+  const { usersToken } = useSelector(state => state.usersToken);
+
   const [loading_, setLoading] = useState(false)
-
-  const [toplabelStat, settoplabelStat] = useState([{ data: true }, { data: false }, { data: false }, { data: false }])
-  const [loadingSplash, setLoadingSplash] = useState(false)
-
-  const [details, setdetails] = useState(false)
-  const [detailsApply, setdetailsApply] = useState(false)
 
   const [modalyesno, setmodalyesno] = useState(false)
   const [modalyesnoupdatedel, setmodalyesnoupdatedel] = useState(false)
   const [modalalert, setmodalalert] = useState(false)
   const [modalAddData, setmodalAddData] = useState(false)
   const [modalEditMode, setmodalEditMode] = useState(false)
+  const [modalalertmsg, setmodalalertmsg] = useState("")
+  const [dinamikData, setDinamikData] = useState([])
 
-  const [search_, setSearch] = React.useState("");
-  const [drop, setDrop] = React.useState("");
-  const [input1, setinput1] = React.useState("");
+  const [search, setSearch] = useState('');
+  const [filteredDataSource, setFilteredDataSource] = useState([]);
 
-
-  const [demodata, setdemodata] = useState([
-    {
-      id: 0,
-      data1: "Şantiye Giderleri",
-    },
-    {
-      id: 1,
-      data1: "Personel Giderleri",
-    },
-    {
-      id: 2,
-      data1: "Gider 1",
-    }
-  ])
-
-  const handleAppStateChange = (nextAppState) => {
-    if (nextAppState === "active") {
-      setLoadingSplash(true)
-      setTimeout(() => {
-        setLoadingSplash(false)
-      }, 3000)
-    }
-  }
+  const [departmanName, setDepartmanName] = React.useState("");
+  const [departmanlar, setDepartmanlar] = useState([])
 
   useEffect(() => {
-
-    AppState.addEventListener('change', handleAppStateChange);
-
-    const subscribeFocus = navigation.addListener('focus', () => { })
-    const subscribeBlur = navigation.addListener('blur', () => { })
-
+    const subscribeFocus = navigation.addListener('focus', async () => {
+      setLoading(true)
+      getDepartmanlarAll_()
+    })
+    const subscribeBlur = navigation.addListener('blur', () => {
+      setDepartmanlar([])
+      stateClear()
+    })
     return () => {
       subscribeFocus()
       subscribeBlur()
     }
-
   }, [navigation])
 
-  function topClick(params) {
-    settoplabelStat((prevstate) => prevstate.filter((item, index) => {
-      if (index === params) {
-        item.data = true
-      } else {
-        item.data = false
-      }
-      return item
-    }))
+  async function getDepartmanlarAll_() {
+    const resp = await getDepartmanlarAll()
+    setLoading(false)
+    setDepartmanlar(resp)
+    setFilteredDataSource(resp)
+    stateClear()
+  }
 
-    switch (params) {
-      case 0:
-        console.log("Bekleyenlere git");
-        break;
-      case 1:
-        console.log("Onaylananlara git");
-        break;
-      case 2:
-        console.log("Reddedilenlere git");
-        break;
-      case 3:
-        console.log("Tamamlananlara git");
-        break;
+  async function departmanAdd(departmanName, edit) {
+    if (departmanName === "") {
+      setmodalalertmsg("Departman Adı boş olamaz.")
+      setmodalalert(true)
+      return
+    }
+    stateClear()
+    setLoading(true)
+
+    const resp = await setDepartmanAdd(usersToken, user_token(usersR), departmanName, !edit ? urls.departman_ekle : urls.departman_duzenle + dinamikData[columns.id])
+
+    if (Number(resp[columns.sonuc]) === 1) {
+      getDepartmanlarAll_()
+    } else {
+      return { apiStatus: 0 }
     }
   }
 
-  return <>
-    <View style={{ ...style_.viewContainer }}>
+  async function departmanDel(item) {
+    stateClear()
+    setLoading(true)
+    const resp = await setDellGlobal(usersToken, user_token(usersR), urls.departman_sil + item[columns.id])
+    if (Number(resp[columns.sonuc]) === 1) {
+      getDepartmanlarAll_()
+    } else {
+      return { apiStatus: 0 }
+    }
+  }
 
-      <LActionBar navigation={navigation} label={drawerLabel.MasrafDep} addClick={() => {
-        setmodalEditMode(false)
-        setmodalAddData(true)
-      }} />
+  function stateClear() {
+    setDepartmanName("")
+    setSearch("")
+  }
 
-      <View style={{ ...style_.viewParent }}>
+  return <View style={{ ...style_.viewContainer }}>
 
-        <InputBoxSearch sc={false} img={imagesearch()} tag={"Departman Ara"} inputvalue={search_} inputOct={(val) => { setSearch(val) }}></InputBoxSearch>
+    <LActionBar navigation={navigation} label={drawerLabel.MasrafDep} addClick={() => {
+      setmodalEditMode(false)
+      setmodalAddData(true)
+    }} />
 
-        {
-          demodata && <FlatList
-            data={demodata}
-            style={{ width: '100%', marginBottom: 50 }}
-            renderItem={({ item, index }) => {
-              return <>
-                <LCard key={item.id}>
+    <View style={{ ...style_.viewParent }}>
 
-                  <LabelDetails mb={10} label1={"#" + (item.id + 1)} onClick={() => {
-                    setmodalEditMode(true)
-                    setmodalyesnoupdatedel(true)
-                  }}></LabelDetails>
+      {!loading_ && filteredDataSource.length === 0 && <DataNull />}
 
-                  <View style={{ width: '100%' }}>
-                    <LabelNormalTwo label1={"Departman Adı"} label2={item.data1} colors__={colors_.color_theme}></LabelNormalTwo>
-                  </View>
+      <InputBoxSearch
+        searchParamA={"Masraf Departmanı Ara"}
+        searchValue={search} searchFunc={(text) => {
+          const { data_, text_ } = searchState(text, columns.departman_adi, departmanlar)
+          setFilteredDataSource(data_)
+          setSearch(text_)
+        }}
+        sc={false}
+        img={imagesearch()} />
 
-                </LCard>
-              </>
-            }}
-            keyExtractor={item => item.id}
-            ListHeaderComponent={() => <></>}
-            ListFooterComponent={() => <></>}
-          />
-        }
+      {
+        filteredDataSource && <FlatList
+          data={filteredDataSource}
+          style={{ width: '100%', marginBottom: 50 }}
+          renderItem={({ item, index }) => {
+            return <>
+              <LCard key={item.id}>
 
-      </View>
+                <LabelDetails mb={compBorder.mrgBottomComplete} label1={"#" + (item.id + 1)} onClick={() => {
+                  setDinamikData(item)
+                  setmodalyesnoupdatedel(true)
+                }}></LabelDetails>
 
-    </View >
-
-    {
-      modalAddData && <Modal
-        transparent={true}
-        animationType="slide"
-        visible={modalAddData}
-        onRequestClose={() => { }}>
-        <View style={{ ...style_.viewContainerModal }}>
-
-          <LActionBarDetails
-            editMode={modalEditMode}
-            fw='bold'
-            navigation={() => { setmodalAddData(false) }}
-            delClick={() => { setmodalyesno(true) }}
-            label={modalEditMode ? "Masraf Departmanı Düzenle" : "Masraf Departmanı Ekle"} />
-
-          <View style={{ ...style_.viewParentModal }}>
-
-              <InputBoxNormal label={"Masraf Departman Adı"} inputOct={(val) => { setinput1(val) }} inputvalue={input1}></InputBoxNormal>
-
-              <View style={{ width: '100%', justifyContent: 'center', alignItems: 'center', marginBottom: 50, top: 10 }}>
-                <View style={{ width: '95%', justifyContent: 'center', alignItems: 'center' }}>
-                  <BtnOne h={40} label={modalEditMode ? "Masraf Departmanı Düzenle" : "Masraf Departmanı Ekle"} onClick={() => {
-                    setmodalAddData(false)
-                  }}></BtnOne>
+                <View style={{ width: '100%' }}>
+                  <LabelNormalTwo label1={"Departman Adı"} label2={strParser(item[columns.departman_adi], 30)} colors__={colors_.color_theme}></LabelNormalTwo>
                 </View>
-              </View>
 
+              </LCard>
+            </>
+          }}
+          keyExtractor={item => item.id}
+          ListHeaderComponent={() => <></>}
+          ListFooterComponent={() => <></>}
+        />
+      }
+
+
+    </View>
+
+      {loading_ && < Prp txt={lang_.loading} />}
+
+    <Modal
+      transparent={true}
+      animationType="slide"
+      visible={modalAddData}
+      onRequestClose={() => { }}>
+      <View style={{ ...style_.viewContainer, height: Platform.OS === 'ios' ? Dimensions.get('window').height - 80 : '100%', top: Platform.OS === 'ios' ? 50 : 0 }}>
+
+        <LActionBarDetails
+          editMode={modalEditMode}
+          fw='bold'
+          navigation={() => {
+            stateClear()
+            setmodalAddData(false)
+          }}
+          delClick={() => {
+            setmodalAddData(() => {
+              setmodalyesno(true)
+              return false
+            })
+          }}
+          label={modalEditMode ? "Departmanı Düzenle" : "Departman Ekle"} />
+
+        <View style={{ ...style_.viewParentModal }}>
+
+          <InputBoxNormal label={"Departman Adı"} inputOct={(val) => { setDepartmanName(val) }} inputvalue={departmanName}></InputBoxNormal>
+
+          <View style={{ width: '100%', justifyContent: 'center', alignItems: 'center', marginBottom: 50, top: 10 }}>
+            <View style={{ width: '95%', justifyContent: 'center', alignItems: 'center' }}>
+              <BtnOne h={40} label={modalEditMode ? "Masraf Departmanı Düzenle" : "Masraf Departmanı Ekle"} onClick={() => {
+                departmanAdd(departmanName, modalEditMode)
+              }}></BtnOne>
+            </View>
           </View>
 
         </View>
-      </Modal>
-    }
+
+      </View>
+
+      <ModalAlert loading={modalalert} label1={modalalertmsg} btnOk={() => { setmodalalert(false) }}></ModalAlert>
+
+    </Modal>
+
 
     <ModalUpdDel
       loading={modalyesnoupdatedel}
       btnUpdate={() => {
-        setmodalyesnoupdatedel(false)
-        setTimeout(() => {
+        setmodalyesnoupdatedel(() => {
+          setDepartmanName(dinamikData[columns.departman_adi])
+          setmodalEditMode(true)
           setmodalAddData(true)
-        }, 200);
+          return false
+        })
       }}
       btnDelete={() => {
-        setmodalyesnoupdatedel(false)
-        setTimeout(() => {
+        setmodalyesnoupdatedel(() => {
           setmodalyesno(true)
-        }, 200);
+          return false
+        })
       }}
       btnCancel={() => { setmodalyesnoupdatedel(false) }} ></ModalUpdDel>
 
     <ModalYesNo
       loading={modalyesno}
       btnNo={() => { setmodalyesno(false) }}
-      btnYes={() => { setmodalyesno(false) }}></ModalYesNo>
+      btnYes={() => {
+        setmodalyesno(false)
+        departmanDel(dinamikData)
+      }}></ModalYesNo>
 
-    <ModalAlert loading={modalalert} label1={"Bu bilr uyarı mesajıdır...."} btnOk={() => { setmodalalert(false) }}></ModalAlert>
-
-    {< Prp loading={loading_} txt={lang_.loading} />}
-
-    {
-      loadingSplash && <Modal
-        transparent={true}
-        animationType="fade"
-        visible={loadingSplash}
-        onRequestClose={() => { }}>
-        <View style={{ backgroundColor: colors_.color_white, justifyContent: 'center', alignContent: 'center', alignItems: 'center', width: '100%', height: '100%' }}>
-          <Image style={{ backgroundColor: colors_.color_transparent, resizeMode: 'stretch' }} source={require('../images/logo.png')} />
-        </View>
-      </Modal>
-    }
-
-  </>
+  </View>
 }
 
 const style_ = StyleSheet.create({

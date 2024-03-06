@@ -7,6 +7,18 @@ import userUsersReducer from '../actionState/PushUsersReducer'
 import userLangTypeReducer from '../actionState/PushLangTypeReducer'
 import userLangGlobalReducer from '../actionState/PushLangGlobalReducer';
 import userDataReducer from '../actionState/PushDataReducer';
+import userTokenReducer from '../actionState/PushTokenReducer';
+import userOdemePageReducer from '../actionState/PushOdemePageReducer';
+
+const persistOdemePageConfig = {
+    key: 'userOdemePageReducer',
+    storage: AsyncStorage
+}
+
+const persistTokenConfig = {
+    key: 'userTokenReducer',
+    storage: AsyncStorage
+}
 
 const persistDataConfig = {
     key: 'userDataReducer',
@@ -30,6 +42,8 @@ const persistLangGlobalConfig = {
 
 const rootReducer = combineReducers({
     usersR: persistReducer(persistUsersConfig, userUsersReducer),
+    pageOdemeR: persistReducer(persistOdemePageConfig, userOdemePageReducer),
+    usersToken: persistReducer(persistTokenConfig, userTokenReducer),
     langT_R: persistReducer(persistLangTypeConfig, userLangTypeReducer),
     langR: persistReducer(persistLangGlobalConfig, userLangGlobalReducer),
     dataR: persistReducer(persistDataConfig, userDataReducer),

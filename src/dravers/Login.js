@@ -9,14 +9,36 @@ import { imagekullanici, imagelogo, imagemail } from '../staticData/ImagePath';
 import InputBoxNormalimg from "../components/InputBoxNormalimg";
 import BtnOne from "../components/BtnOne";
 import { ActionsReducer_ } from '../store/actionState/ActionsReducer';
+import ModalAlert from "../components/ModalAlert";
+import { setLogin } from '../config/ApiHelper';
+import { urls } from '../config/ApiUrl';
+import { columns } from '../config/ApiTablesCol';
 
-const App = ({ loading }) => {
+const App = ({ loading, token,tokenFirebase }) => {
 
   const dispatch = useDispatch()
 
   const [loading_, setLoading] = useState(false)
   const [email_, setEmail] = React.useState("");
   const [pass_, setPass] = React.useState("");
+  const [modalalert, setmodalalert] = useState(false)
+  const [modalalertmsg, setmodalalertmsg] = useState("")
+
+  async function setLogin_(email, pass) {
+    setLoading(true)
+    try {
+      const res = await setLogin(token,tokenFirebase, email, pass, urls.login)
+      setLoading(false)
+      if (res[columns.sonuc] === 1) {
+        dispatch(ActionsReducer_.set_users([res]))
+      } else {
+        setmodalalertmsg(res["msg"])
+        setmodalalert(true)
+      }
+    } catch (error) {
+      setLoading(false)
+    }
+  }
 
   return <>
     <View style={{ ...styles.container }}>
@@ -27,12 +49,12 @@ const App = ({ loading }) => {
         visible={loading}
         onRequestClose={() => { }}>
         <View style={styles.modalBackground}>
-          <View style={{ width: '70%', height: '30%' }}>
+          <View style={{ top: 20, width: '60%', height: '30%' }}>
             {imagelogo()}
           </View>
 
           <View style={{ ...styles.viewParent }}>
-            <Text style={{...styles.txt}}>Giriş Yap</Text>
+            <Text style={{ ...styles.txt }}>Giriş Yap</Text>
           </View>
 
           <View style={{ ...styles.viewParent }}>
@@ -44,24 +66,29 @@ const App = ({ loading }) => {
           </View>
 
           <View style={{ ...styles.viewParent }}>
-            <BtnOne label={"Giriş Yap"} onClick={() => { dispatch(ActionsReducer_.set_users([{ id: 1, name: "Metin Taşdelen" }])) }}></BtnOne>
+            {/* <BtnOne label={"Giriş Yap"} onClick={() => { setLogin_("sistem@mail.com", "123456789a") }} /> */}
+            <BtnOne label={"Giriş Yap"} onClick={() => { setLogin_(email_, pass_) }} />
           </View>
 
         </View>
+
+        {loading_ && <View style={{ width: '100%', height: '100%', position: 'absolute' }}>
+          < Prp txt={lang_.loading}></Prp>
+        </View>}
+
+        <ModalAlert loading={modalalert} label1={modalalertmsg} btnOk={() => { setmodalalert(false) }}></ModalAlert>
+
       </Modal>
 
-      {< Prp loading={loading_} txt={lang_.loading} />}
-
     </View>
-
   </>
 }
 
 const styles = StyleSheet.create({
   container: { width: '100%', height: '100%', justifyContent: 'flex-start', alignItems: 'center' },
   modalBackground: { flex: 1, alignItems: 'center', backgroundColor: colors_.color_white },
-  viewParent: { width: '85%', height: 100, justifyContent: 'center', alignItems: 'center' },
-  txt:{ width: '100%', textAlign: 'center', fontSize: 30, fontWeight: 'bold', color: colors_.color_lbl1, opacity: 0.7 }
+  viewParent: { width: '85%', height: 100, top: 10, justifyContent: 'center', alignItems: 'center' },
+  txt: { width: '100%', textAlign: 'center', fontSize: 24, top: 10, fontWeight: 'bold', color: colors_.color_lbl1, opacity: 0.7 }
 });
 
 

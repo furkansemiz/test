@@ -1,24 +1,23 @@
 import React from "react";
 import { View, StyleSheet } from "react-native";
 
-const App = ({ children}) => {
+const App = ({ children }) => {
 
     const cardShadow = StyleSheet.create({
-        backgroundColor: '#fff',
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 1,
+        backgroundColor: 'white',
+        shadowColor: 'rgba(0, 0, 0, 0.5)',
         elevation: 5,
-        borderRadius: 5,
+        borderRadius: 10,
         padding: 10,
         justifyContent: 'center',
         alignItems: 'center',
         width: '100%',
-        marginBottom:10
+        marginBottom: 10,
+
     })
 
     return (
-        <View style={{ ...cardShadow }}>
+        <View style={{ ...cardShadow, overflow: 'hidden' }}>
             {
                 children
             }
