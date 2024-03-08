@@ -34,8 +34,12 @@ function imagesearch() { return <Image style={{ ...style }} resizeMode='contain'
 function imageupload() { return <Image style={{ ...style }} resizeMode='contain' source={require('../images/upload.png')}></Image> }
 function imagecamera() { return <Image style={{ ...style }} resizeMode='contain' source={require('../images/camera.png')}></Image> }
 function imagefiles() { return <Image style={{ ...style }} resizeMode='contain' source={require('../images/files.png')}></Image> }
+function imagesee() { return <Image style={{ ...style }} resizeMode='contain' source={require('../images/see.png')}></Image> }
+function imagedownload() { return <Image style={{ ...style }} resizeMode='contain' source={require('../images/download.png')}></Image> }
 
 export {
+    imagesee,
+    imagedownload,
     imagecamera,
     imagefiles,
     imageupload,

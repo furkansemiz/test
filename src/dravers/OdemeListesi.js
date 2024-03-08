@@ -1,10 +1,11 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { View, Text, StyleSheet, FlatList, Modal, ScrollView, Dimensions, Platform, RefreshControl } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { View, Text, StyleSheet, FlatList, Modal, ScrollView, Linking, Dimensions, Platform, RefreshControl, TouchableOpacity } from 'react-native';
 import LActionBar from "../components/LActionBar";
 import LActionBarDetails from "../components/LActionBarDetails";
+import ImageViewer from 'react-native-image-zoom-viewer';
 
 import Prp from "../components/Prp";
-import { drawerLabel, drawerName } from '../staticData/tablesModel';
+import { drawerLabel } from '../staticData/tablesModel';
 import { lang_ } from '../staticData/tr';
 import OdemelerTop from "../components/OdemelerTop";
 import InputBoxSearch from "../components/InputBoxSearch";
@@ -38,6 +39,7 @@ const App = ({ navigation }) => {
   const { usersToken } = useSelector(state => state.usersToken);
 
   const [odemeDetay, setodemeDetay] = useState([])
+  const [odemeDetayFiles, setodemeDetayFiles] = useState([])
   const [odemeOnay, setodemeOnay] = useState([])
   const [loading_, setLoading] = useState(false)
   const [toplabelStat, settoplabelStat] = useState([{ data: true }, { data: false }, { data: false }, { data: false }])
@@ -99,11 +101,8 @@ const App = ({ navigation }) => {
 
   async function getOperation(linkNext) {
     setPageLink(linkNext)
-    console.log("ödeme listesi link : ", getLink(linkNext));
 
     const resp = await getIslemler(getLink(linkNext))
-
-    //console.log("gelendata : ", resp[0][columns.record]);
 
     setOdemelerList(() => { return resp[0][columns.record] })
     setFilteredDataSource(() => { return resp[0][columns.record] })
@@ -112,8 +111,6 @@ const App = ({ navigation }) => {
     setkullanicilar(() => { return resp[3] })
 
     setLoading(() => { return false })
-
-    // console.log(resp)
 
     if (islemdetay.length > 0) {
       setislemdetay(() => { return [] })
@@ -325,6 +322,37 @@ const App = ({ navigation }) => {
     }, 2000)
   };
 
+  function getFiles(item) {
+    // console.log(item);
+    if (item.length > 0) {
+      const item_ = JSON.parse(item)
+      return item_.map((item, index) => {
+        return <View key={index} style={{ marginBottom: 10, borderRadius: 3, borderWidth: 0.5, height: 40, paddingLeft: 5, flexDirection: 'row', width: '100%', justifyContent: 'space-between', alignItems: 'center' }}>
+          <Text style={{ width: Dimensions.get('window').width - 100, textAlign: 'left' }}>{strParser(item['dosya_yolu'].split('/')[1], 29)}</Text>
+          <View style={{ borderWidth: 0.5, height: 40, paddingLeft: 5, flexDirection: 'row', width: 70, justifyContent: 'center', alignItems: 'center' }}>
+            <TouchableOpacity onPress={() => {
+              const pdfUrl = urls.remotefilepath + item['dosya_yolu'];
+              const driveAppUrl = 'https://drive.google.com/viewerng/viewer?embedded=true&url=' + encodeURIComponent(pdfUrl);
+              Platform.OS === 'android' ? Linking.openURL(driveAppUrl) : Linking.openURL(pdfUrl)
+            }}>
+              <Text style={{ textAlign: 'center', textDecorationLine: 'underline' }}>Gör</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      })
+
+    }
+  }
+
+  function redSonuclari(item, targetDest) {
+    if (item[targetDest + "_onay"] === "2") {
+      return <View style={{ borderColor:'red', marginBottom: 10, width: '100%', justifyContent: 'center', alignItems: 'flex-start', borderRadius: 4, borderWidth: 1,opacity:0.7, padding: 5 }}>
+        <Text style={{ color:'red', fontWeight: '500', width: '100%', textAlign: 'left' }}>Reddedildi : {getFieldName(kullanicilar, item[targetDest + "_onay_kadi"], columns.user_name)}</Text>
+        <Text style={{ color:'red', fontWeight: '500', width: '100%', textAlign: 'left' }}>Sebep : {item[targetDest + "_red_sebep"]}</Text>
+      </View>
+    }
+  }
+
   return <View style={{ ...style_.viewContainer }}>
 
     <LActionBar add={userBtnAdd()} mb={user_rol(usersR) !== rol_admin_ ? compBorder.mrgBottomComplete : 0} navigation={navigation} label={drawerLabel.OdemeListesi} addClick={() => {
@@ -381,6 +409,14 @@ const App = ({ navigation }) => {
 
                 <View style={{ marginBottom: -10, marginRight: -20, width: '100%', flexDirection: 'row', justifyContent: 'flex-end' }}>
                   <BtnTwo label={"Detaylı Gör"} onClick={() => {
+                    if (item[columns.files] !== "" && item[columns.files] !== null) {
+                      setodemeDetayFiles(item[columns.files])
+                    } else {
+                      setodemeDetayFiles([])
+                    }
+                    // console.log("item[columns.files] : ,", item[columns.files]);
+                    // console.log("item[columns.files] : ,", odemeDetayFiles);
+
                     setodemeOnay(item[columns.odeme_onay])
                     setodemeDetay(item[columns.odeme_part])
                     setdetails(true)
@@ -427,19 +463,34 @@ const App = ({ navigation }) => {
             </View>
           </LCard>
 
-          <ScrollView nestedScrollEnabled={true} scrollIndicatorInsets={{ right: 1 }} style={{ width: '100%' }}>
+          <ScrollView nestedScrollEnabled={true} scrollIndicatorInsets={{ right: 1 }} style={{ width: '100%', marginBottom: 50 }}>
 
             {line()}
 
-            <LabelNormal mb={10} fontsize={14} label1={"Ödeme Detayları"} onClick={() => { alert('details') }}></LabelNormal>
+            {redSonuclari(odemeOnay, "finans")}
+            {redSonuclari(odemeOnay, "malikontrol")}
+            {redSonuclari(odemeOnay, "santiye")}
+            {redSonuclari(odemeOnay, "satinalma")}
+            {redSonuclari(odemeOnay, "teknikofis")}
+            {redSonuclari(odemeOnay, "yonetim1")}
+            {redSonuclari(odemeOnay, "yonetim2")}
+            {redSonuclari(odemeOnay, "yonetim3")}
+
+            <LabelNormal mb={10} fontsize={14} label1={"Ödeme Detayları"}></LabelNormal>
+
+            {odemeDetayFiles.length > 0 && <LabelNormal cb={colors_.color_theme} mb={10} fontsize={14} label1={"Dosyalar"}></LabelNormal>}
+
+            {
+              getFiles(odemeDetayFiles)
+            }
 
             {
 
               odemeDetay && odemeDetay.map((item, index) => {
                 //console.log("masraf dep...", Number(item[columns.odemeDetay_masraf_departmani]));
                 return <View key={item.id}>
-                  <LabelNormal mb={10} cb={colors_.color_theme} fontsize={14} label1={(index + 1) + ". Ödeme"} onClick={() => { alert('details') }}></LabelNormal>
 
+                  <LabelNormal mb={10} cb={colors_.color_theme} fontsize={14} label1={(index + 1) + ". Ödeme"} onClick={() => { alert('details') }}></LabelNormal>
                   <LabelNormalTwo wd={25} label1={"Ödeme Türü"} label2={item[columns.odemeDetay_odeme_turu]} colors__={colors_.color_theme}></LabelNormalTwo>
                   <LabelNormalTwo wd={25} label1={"Masraf Departmanı"} label2={getFieldName(departmanlar, Number(item[columns.odemeDetay_masraf_departmani]), columns.departman_adi)} colors__={colors_.color_theme}></LabelNormalTwo>
                   <LabelNormalTwo wd={25} label1={"Masraf Merkezi"} label2={getFieldName(masraflar, item[columns.odemeDetay_masraf_merkezi], columns.masraf_adi)} colors__={colors_.color_theme}></LabelNormalTwo>
@@ -456,7 +507,6 @@ const App = ({ navigation }) => {
             {line()}
 
           </ScrollView>
-
 
         </View>
 
@@ -552,7 +602,7 @@ const App = ({ navigation }) => {
 
       </Modal>
 
-    </Modal>
+    </Modal >
 
     <ModalUpdDel
       add={userBtnDel()}

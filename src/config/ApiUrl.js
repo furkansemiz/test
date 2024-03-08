@@ -40,14 +40,14 @@ const urls =
     firma_getir_all: "admin/firmalar",
 
     _token: "https://priceless-greider.85-95-240-181.plesk.page/token",
-    
+    remotefilepath: "https://priceless-greider.85-95-240-181.plesk.page/",
     kullanici_rolleri: "kullanici-rolleri",
     sehirler: "sehirler",
     login: "giris-yap",
     odeme_ekle: "odeme-ekle",
     odeme_onay: "odeme-onay",
     odeme_red: "odeme-red",
-    odeme_sil:"odeme-sil/"
+    odeme_sil: "odeme-sil/"
 
 }
 

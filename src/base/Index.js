@@ -12,9 +12,7 @@ import { getObjectToArray2, getToken, setFilePostTest } from '../config/ApiHelpe
 import Login from "../dravers/Login";
 import PushNotification from "react-native-push-notification";
 import { TextInputMask } from 'react-native-masked-text'
-import DocumentPicker, {
-    types,
-} from 'react-native-document-picker'
+import DocumentPicker, { types } from 'react-native-document-picker'
 
 import { launchCamera } from 'react-native-image-picker';
 
@@ -42,6 +40,7 @@ import { columns } from '../config/ApiTablesCol';
 import moment from 'moment';
 import { getFieldId, getFieldName, getObjectToArray, getmasrafMerDepAll, setOdeme } from '../config/ApiHelper';
 import { linkPrefix, urls } from '../config/ApiUrl';
+import messaging from '@react-native-firebase/messaging';
 
 const Stack = createStackNavigator()
 
@@ -65,33 +64,50 @@ function App({ navigation }) {
 
     async function getToken_() {
         const result = await getToken()
+        console.log("web token : ", result);
         setToken(result)
 
-        PushNotification.configure({
+        messaging().getToken().then((token) => {
+            console.log("token : ", token);
+            
+            setTokenFirebase(token)
 
-            onRegister: function (token) {
-                //console.log("TOKEN: onRegister __", token);
-                setTokenFirebase(token.token)
-            },
-
-            onNotification: function (notification) {
-                PushNotification.localNotification({
-                    channelId: "fcm_fallback_notification_channel",
-                    title: notification.title,
-                    message: notification.message,
-                });
-            },
-
-            permissions: {
-                alert: true,
-                badge: true,
-                sound: true,
-            },
-
-            popInitialNotification: true,
-
-            requestPermissions: true,
         })
+
+        messaging().onMessage(remoteMessage => {
+
+
+            console.log('bildirim alındı... ')
+
+            console.log(remoteMessage);
+
+        })
+
+        // PushNotification.configure({
+
+        //     onRegister: function (token) {
+        //         console.log("token Firebase...", token);
+        //         setTokenFirebase(token.token)
+        //     },
+
+        //     onNotification: function (notification) {
+        //         PushNotification.localNotification({
+        //             channelId: "fcm_fallback_notification_channel",
+        //             title: notification.title,
+        //             message: notification.message,
+        //         });
+        //     },
+
+        //     permissions: {
+        //         alert: true,
+        //         badge: true,
+        //         sound: true,
+        //     },
+
+        //     popInitialNotification: true,
+
+        //     requestPermissions: true,
+        // })
 
         dispatch(ActionsReducer_.set_token(result))
         setTimeout(() => {
@@ -281,7 +297,7 @@ function App({ navigation }) {
 
                 for (let index = 0; index < filesPath.length; index++) {
                     const resp_ = await setFilePostTest(_token, filesPath[index]['fileDest'], filesPath[index]['fileName'], filesPath[index]['fileType'], id_, "dosya")
-                    console.log("resp_ : ", resp_ , " :->" ,filesPath[index]['fileName']);
+                    console.log("resp_ : ", resp_, " :->", filesPath[index]['fileName']);
                 }
             }
 
@@ -320,7 +336,7 @@ function App({ navigation }) {
 
     function checkreturn() {
         return <>
-            <View style={{ width: '100%', flexDirection: 'row', justifyContent: 'flex-start', marginBottom: 10, alignItems: 'center' }}>
+            <View style={{ marginLeft: 10, width: '100%', flexDirection: 'row', justifyContent: 'flex-start', marginBottom: 10, marginTop: 10, alignItems: 'center' }}>
                 <CheckBox
                     disabled={false}
                     value={check_}
@@ -431,7 +447,7 @@ function App({ navigation }) {
                 </View>
             </Modal>}
 
-            {!loadingSplash && _token && usersR.length === 0 && pageOdemeR.length === 0 && _tokenFirebase && <Login loading={loginLoading} token={_token} tokenFirebase={_tokenFirebase} />}
+            {!loadingSplash && _token && usersR.length === 0 && pageOdemeR.length === 0 && <Login loading={loginLoading} token={_token} tokenFirebase={_tokenFirebase} />}
 
             {!loadingSplash && _token && usersR.length > 0 && pageOdemeR.length > 0 && <SafeAreaView style={{ ...style_.viewContainer }}>
 
@@ -451,7 +467,7 @@ function App({ navigation }) {
 
                     <ScrollView nestedScrollEnabled={true} scrollIndicatorInsets={{ right: 1 }} style={{ width: '100%', marginBottom: 50 }}>
 
-                        <View style={{ ...style_.viewContainer, top: Platform.OS === 'ios' ? 50 : 0 }}>
+                        <View style={{ ...style_.viewContainer }}>
 
                             <LabelNormal label1={"Genel Bilgiler"} fw='normal' fontsize={lblSize.labelSizeSmX} op={compOpacity.opac} mb={compBorder.mrgBottomComplete}></LabelNormal>
 
@@ -666,7 +682,9 @@ function App({ navigation }) {
                                                     </TouchableOpacity>
 
                                                 </>
+
                                                 }
+
                                                 {dinamikdata[item.id]['odeme_turu'] === "cek" && <InputBoxNormal label={"Çek Numarası"} inputOct={(val) => { dinamikdataregister(item.id, val, "cek_no") }} inputvalue={dinamikdata[item.id]['cek_no']}></InputBoxNormal>}
 
                                                 <InputBoxNormal mt={true} label={"Açıklama"} inputOct={(val) => { dinamikdataregister(item.id, val, "aciklama") }} inputvalue={dinamikdata[item.id]['aciklama']}></InputBoxNormal>

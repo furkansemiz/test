@@ -1,3 +1,7 @@
+#import <UserNotifications/UserNotifications.h>
+#import <RNCPushNotificationIOS.h>
+#import <FirebaseMessaging.h>
+#import <Firebase.h>
 #import "AppDelegate.h"
 
 #import <React/RCTBridge.h>
@@ -17,6 +21,31 @@
 #import <react/config/ReactNativeConfig.h>
 
 @interface AppDelegate () <RCTCxxBridgeDelegate, RCTTurboModuleManagerDelegate> {
+  
+      // Required for the register event.
+  - (void)application:(UIApplication *)application didRegisterForRemoteNotificationsWithDeviceToken:(NSData *)deviceToken
+  {
+  [RNCPushNotificationIOS didRegisterForRemoteNotificationsWithDeviceToken:deviceToken];
+  }
+  // Required for the notification event. You must call the completion handler after handling the remote notification.
+  - (void)application:(UIApplication *)application didReceiveRemoteNotification:(NSDictionary *)userInfo
+  fetchCompletionHandler:(void (^)(UIBackgroundFetchResult))completionHandler
+  {
+    [RNCPushNotificationIOS didReceiveRemoteNotification:userInfo fetchCompletionHandler:completionHandler];
+  }
+  // Required for the registrationError event.
+  - (void)application:(UIApplication *)application didFailToRegisterForRemoteNotificationsWithError:(NSError *)error
+  {
+  [RNCPushNotificationIOS didFailToRegisterForRemoteNotificationsWithError:error];
+  }
+  // Required for localNotification event
+  - (void)userNotificationCenter:(UNUserNotificationCenter *)center
+  didReceiveNotificationResponse:(UNNotificationResponse *)response
+          withCompletionHandler:(void (^)(void))completionHandler
+  {
+    [RNCPushNotificationIOS didReceiveNotificationResponse:response];
+  }
+
   RCTTurboModuleManager *_turboModuleManager;
   RCTSurfacePresenterBridgeAdapter *_bridgeAdapter;
   std::shared_ptr<const facebook::react::ReactNativeConfig> _reactNativeConfig;
@@ -27,8 +56,55 @@
 
 @implementation AppDelegate
 
+ //Called when a notification is delivered to a foreground app.
+  -(void)userNotificationCenter:(UNUserNotificationCenter *)center willPresentNotification:(UNNotification *)notification withCompletionHandler:(void (^)(UNNotificationPresentationOptions options))completionHandler
+  {
+    completionHandler(UNNotificationPresentationOptionSound | UNNotificationPresentationOptionAlert | UNNotificationPresentationOptionBadge);
+  }
+
+  - (void)messaging:(FIRMessaging *)messaging didReceiveRegistrationToken:(NSString *)fcmToken {
+  NSLog(@"FCM registration token: %@", fcmToken);
+  // Notify about received token.
+  NSDictionary *dataDict = [NSDictionary dictionaryWithObject:fcmToken forKey:@"token"];
+  [[NSNotificationCenter defaultCenter] postNotificationName:
+  @"FCMToken" object:nil userInfo:dataDict];
+  // TODO: If necessary send token to application server.
+  // Note: This callback is fired at each app startup and whenever a new token is generated.
+  }
+  // With “FirebaseAppDelegateProxyEnabled”: NO
+  - (void)application:(UIApplication *)application
+  didRegisterForRemoteNotificationsWithDeviceToken:(NSData *)deviceToken {
+  [FIRMessaging messaging].APNSToken = deviceToken;
+  }
+
+
 - (BOOL)application:(UIApplication *)application didFinishLaunchingWithOptions:(NSDictionary *)launchOptions
 {
+   [FIRApp configure];
+
+  if ([UNUserNotificationCenter class] != nil) {
+   // iOS 10 or later
+   // For iOS 10 display notification (sent via APNS)
+   [UNUserNotificationCenter currentNotificationCenter].delegate = self;
+   UNAuthorizationOptions authOptions = UNAuthorizationOptionAlert |
+   UNAuthorizationOptionSound | UNAuthorizationOptionBadge;
+   [[UNUserNotificationCenter currentNotificationCenter]
+   requestAuthorizationWithOptions:authOptions
+   completionHandler:^(BOOL granted, NSError * _Nullable error) {
+   // …
+   }];
+   } else {
+   // iOS 10 notifications aren’t available; fall back to iOS 8–9 notifications.
+   UIUserNotificationType allNotificationTypes =
+   (UIUserNotificationTypeSound | UIUserNotificationTypeAlert | UIUserNotificationTypeBadge);
+   UIUserNotificationSettings *settings =
+   [UIUserNotificationSettings settingsForTypes:allNotificationTypes categories:nil];
+   [application registerUserNotificationSettings:settings];
+   }
+  [application registerForRemoteNotifications];
+  
+  [FIRMessaging messaging].autoInitEnabled = YES;
+
   RCTAppSetupPrepareApp(application);
 
   RCTBridge *bridge = [[RCTBridge alloc] initWithDelegate:self launchOptions:launchOptions];

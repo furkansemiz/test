@@ -66,8 +66,8 @@ const App = ({ loading, token,tokenFirebase }) => {
           </View>
 
           <View style={{ ...styles.viewParent }}>
-            {/* <BtnOne label={"Giriş Yap"} onClick={() => { setLogin_("sistem@mail.com", "123456789a") }} /> */}
-            <BtnOne label={"Giriş Yap"} onClick={() => { setLogin_(email_, pass_) }} />
+            <BtnOne label={"Giriş Yap"} onClick={() => { setLogin_("sistem@mail.com", "123456789a") }} />
+            {/* <BtnOne label={"Giriş Yap"} onClick={() => { setLogin_(email_, pass_) }} /> */}
           </View>
 
         </View>

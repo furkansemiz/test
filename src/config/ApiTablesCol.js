@@ -12,6 +12,7 @@ const columns = {
     sonuc: "sonuc",
     apiStatus: "apiStatus",
     record: "record",
+    files: "dosyalar",
     firma_ad: "ad",
     firma_vkn: "vkn",
     firma_id: "firma_id",
