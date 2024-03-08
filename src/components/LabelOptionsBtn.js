@@ -22,6 +22,7 @@ const App = ({ opacity_ = 1, label1, onClickYes, onClickNo }) => {
       justifyContent: 'space-between'
     },
     label: {
+      fontWeight: '500',
       opacity: 0.7,
       fontSize: lblSize.labelSizeSm,
       color: colors_.color_white,
@@ -37,13 +38,13 @@ const App = ({ opacity_ = 1, label1, onClickYes, onClickNo }) => {
   })
 
   return <>
-    <View style={{ ...style_.view}}>
+    <View style={{ ...style_.view }}>
       <Text style={{ ...style_.label }}>{label1}</Text>
-      <View style={{ ...style_.btnView ,opacity:opacity_}}>
-        <TouchableOpacity style={{ ...style_.touch, borderColor: colors_.color_green, borderWidth: 0.7, backgroundColor: colors_.color_green2 }} onPress={() => onClickYes()}>
+      <View style={{ ...style_.btnView, opacity: opacity_ }}>
+        <TouchableOpacity style={{ ...style_.touch, fontWeight: '500', borderColor: colors_.color_green, borderWidth: 0.7, backgroundColor: colors_.color_green2 }} onPress={() => onClickYes()}>
           {imagecheck()}
         </TouchableOpacity>
-        <TouchableOpacity style={{ ...style_.touch, borderColor: colors_.color_orange, borderWidth: 0.7, backgroundColor: colors_.color_orange_light }} onPress={() => onClickNo()}>
+        <TouchableOpacity style={{ ...style_.touch, fontWeight: '500',borderColor: colors_.color_orange, borderWidth: 0.7, backgroundColor: colors_.color_orange_light }} onPress={() => onClickNo()}>
           {imageclose()}
         </TouchableOpacity>
       </View>

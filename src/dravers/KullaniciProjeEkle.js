@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, StyleSheet, FlatList, Modal, Platform, Dimensions } from 'react-native';
+import { View, StyleSheet, FlatList, Modal, Platform, Dimensions, RefreshControl } from 'react-native';
 import LActionBar from "../components/LActionBar";
 import LActionBarDetails from "../components/LActionBarDetails";
 
@@ -70,6 +70,7 @@ const App = ({ navigation }) => {
 
   async function getUserAndProjectAll_() {
     const resp = await getUserAndProject()
+    
     setLoading(false)
     setProjeler(resp[0])
     setKullanicilar(resp[1])
@@ -87,11 +88,19 @@ const App = ({ navigation }) => {
 
     setProjeTarget(data)
     setFilteredDataSource(data)
+    setRefreshing(false)
   }
 
-  async function projeAdd(edit) {
+  async function projeAdd(edit,kullanici,proje) {
 
+    if (kullanici === "" || proje === "") {
+      setmodalalertmsg("Formda Boş değer olamaz.")
+      setmodalalert(true)
+      return
+    }
+    
     setmodalAddData(false)
+
     setLoading(true)
 
     const resp = await setProjeAdd(usersToken, user_token(usersR), getFieldId(kullanicilar, kullanici, columns.kullanici_name), getFieldId(projeler, proje, columns.santiye_ad), !edit ? urls.kullanici_proje_ekle : urls.kullanici_proje_duzenle + dinamikData[columns.id])
@@ -113,8 +122,20 @@ const App = ({ navigation }) => {
     }
   }
 
-  return <View style={{ ...style_.viewContainer }}>
+  const [refreshing, setRefreshing] = useState(false); 
 
+  const onRefresh = () => {
+
+    setFilteredDataSource(() => {
+      return []
+    })
+    setRefreshing(true); 
+    setTimeout(() => {
+      getUserAndProjectAll_()
+    }, 2000);
+  };
+  
+  return <View style={{ ...style_.viewContainer }}>
 
     <LActionBar navigation={navigation} label={drawerLabel.KullaniciProjeEkle} addClick={() => {
       setKullanici("")
@@ -136,10 +157,16 @@ const App = ({ navigation }) => {
         sc={false}
         img={imagesearch()} />
 
-      {!loading_ && filteredDataSource.length === 0 && <DataNull />}
+      {!loading_ && filteredDataSource.length === 0 && !refreshing && <DataNull />}
 
       {
         filteredDataSource && <FlatList
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+          />
+        }
           data={filteredDataSource}
           style={{ width: '100%', marginBottom: 40 }}
           renderItem={({ item }) => {
@@ -212,12 +239,7 @@ const App = ({ navigation }) => {
           <View style={{ width: '100%', justifyContent: 'center', alignItems: 'center', marginBottom: 50, top: 10 }}>
             <View style={{ width: '95%', justifyContent: 'center', alignItems: 'center' }}>
               <BtnOne h={40} label={modalEditMode ? "Proje Düzenle" : "Proje Ekle"} onClick={() => {
-                if (kullanici === "" || proje === "") {
-                  setmodalalertmsg("Formda Boş değer olamaz.")
-                  setmodalalert(true)
-                  return
-                }
-                projeAdd(modalEditMode)
+                projeAdd(modalEditMode,kullanici,proje)
               }}></BtnOne>
             </View>
           </View>

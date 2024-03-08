@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, StyleSheet, FlatList, Modal, Dimensions, Platform } from 'react-native';
+import { View, StyleSheet, FlatList, Modal, Dimensions, Platform, RefreshControl } from 'react-native';
 import LActionBar from "../components/LActionBar";
 import LActionBarDetails from "../components/LActionBarDetails";
 
@@ -21,7 +21,7 @@ import ModalAlert from "../components/ModalAlert";
 import InputBoxNormal from "../components/InputBoxNormal";
 import { colors_ } from '../staticData/ColorStyle';
 import { compBorder } from '../staticData/SizeStyle';
-import { getDepartmanlarAll, setDellGlobal, setDepartmanAdd } from '../config/ApiHelper';
+import { getDepartmanlarAll, getmasrafMerDepAll, setDellGlobal, setDepartmanAdd } from '../config/ApiHelper';
 import { columns } from '../config/ApiTablesCol';
 import { urls } from '../config/ApiUrl';
 import { searchState, searchStateMulti, strParser, user_token } from '../staticData/StaticVariableMethod';
@@ -68,6 +68,7 @@ const App = ({ navigation }) => {
     setDepartmanlar(resp)
     setFilteredDataSource(resp)
     stateClear()
+    setRefreshing(false)
   }
 
   async function departmanAdd(departmanName, edit) {
@@ -76,12 +77,15 @@ const App = ({ navigation }) => {
       setmodalalert(true)
       return
     }
-    stateClear()
+    
+    setmodalAddData(false)
+    
     setLoading(true)
-
+    
     const resp = await setDepartmanAdd(usersToken, user_token(usersR), departmanName, !edit ? urls.departman_ekle : urls.departman_duzenle + dinamikData[columns.id])
-
+    
     if (Number(resp[columns.sonuc]) === 1) {
+      stateClear()
       getDepartmanlarAll_()
     } else {
       return { apiStatus: 0 }
@@ -104,6 +108,20 @@ const App = ({ navigation }) => {
     setSearch("")
   }
 
+  const [refreshing, setRefreshing] = useState(false); // Yenileme durumu
+
+  const onRefresh = () => {
+
+    setFilteredDataSource(() => {
+      return []
+    })
+    setRefreshing(true); 
+    setTimeout(() => {
+      getDepartmanlarAll_()
+
+    }, 2000)
+  };
+
   return <View style={{ ...style_.viewContainer }}>
 
     <LActionBar navigation={navigation} label={drawerLabel.MasrafDep} addClick={() => {
@@ -113,7 +131,7 @@ const App = ({ navigation }) => {
 
     <View style={{ ...style_.viewParent }}>
 
-      {!loading_ && filteredDataSource.length === 0 && <DataNull />}
+      {!loading_ && filteredDataSource.length === 0 && !refreshing && <DataNull />}
 
       <InputBoxSearch
         searchParamA={"Masraf Departmanı Ara"}
@@ -127,6 +145,12 @@ const App = ({ navigation }) => {
 
       {
         filteredDataSource && <FlatList
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+            />
+          }
           data={filteredDataSource}
           style={{ width: '100%', marginBottom: 50 }}
           renderItem={({ item, index }) => {
@@ -154,7 +178,7 @@ const App = ({ navigation }) => {
 
     </View>
 
-      {loading_ && < Prp txt={lang_.loading} />}
+    {loading_ && < Prp txt={lang_.loading} />}
 
     <Modal
       transparent={true}

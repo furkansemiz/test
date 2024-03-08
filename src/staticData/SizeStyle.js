@@ -6,10 +6,10 @@ const btnSize = {
 }
 
 const lblSize = {
-    labelSizeSm: 12,
-    labelSizeSmX: 14,
-    labelSizeMd: 16,
-    labelSizeLg: 18,
+    labelSizeSm: 14,
+    labelSizeSmX: 16,
+    labelSizeMd: 18,
+    labelSizeLg: 20,
 }
 
 const compBorder = {

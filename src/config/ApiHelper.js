@@ -31,8 +31,22 @@ async function setLogin(_token, firebaseToken, email, password, urls) {
     formData.append(columns.device_token, firebaseToken)
     formData.append(columns.login_email, email)
     formData.append(columns.login_password, password)
-    console.log(formData);
+    // console.log(formData);
     return (await CommonAPI.post(urls, formData)).data
+}
+
+async function setFilePostTest(_token, file, name, type,id_ ,urls) {
+    let formData = new FormData()
+    formData.append(columns._token, _token)
+    formData.append(columns.odeme_id, id_)
+    formData.append(
+        'file',
+        {
+            uri: file,
+            name: name,
+            type: type
+        })
+     return (await CommonAPI.post(urls, formData)).data
 }
 
 async function setOdemeOnay(_token, token, user_id, rol, yonetim, redSebebi = "", urls) {
@@ -66,7 +80,6 @@ async function setOdeme(deviceToken, userToken, projeId, userId, santiyeSef, dos
     formData.append(columns.dosyalar, dosyalar)
     formData.append(columns.odemeler, JSON.stringify(dinamikdata))
     formData.append(columns.odemeler_acil, acil)
-    console.log(formData);
     return (await CommonAPI.post(urls, formData)).data
 
 }
@@ -126,6 +139,10 @@ async function setDellGlobal(_token, token, url) {
     formData.append(columns._token, _token)
     formData.append(columns.user_token, token)
     return (await CommonAPI.post(url, formData)).data
+}
+
+async function setDellGlobalGet(url) {
+    return (await CommonAPI.get(url))
 }
 
 function getFieldName(dataArr, id, targetCol) {
@@ -202,6 +219,8 @@ export {
     setProjeAdd,
     getIslemler,
     setOdemeOnay,
-    getObjectToArray2
+    getObjectToArray2,
+    setDellGlobalGet,
+    setFilePostTest
 }
 

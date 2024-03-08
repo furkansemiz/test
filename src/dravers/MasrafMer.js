@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, StyleSheet, FlatList, Modal, Platform, Dimensions } from 'react-native';
+import { View, StyleSheet, FlatList, Modal, Platform, Dimensions, RefreshControl } from 'react-native';
 import LActionBar from "../components/LActionBar";
 import LActionBarDetails from "../components/LActionBarDetails";
 
@@ -75,21 +75,24 @@ const App = ({ navigation }) => {
     setFilteredDataSource(resp[0])
     setdepartmanlar(resp[1])
     stateClear()
+    setRefreshing(false)
   }
 
   async function masrafAdd(masrafName, drop, edit) {
-    setmodalAddData(false)
-    if (masrafName === "") {
-      setmodalalertmsg("Masraf Adı boş olamaz.")
+    if (masrafName === "" || drop === "") {
+      setmodalalertmsg("Formda boş değer olamaz.")
       setmodalalert(true)
       return
     }
-    stateClear()
+
+    setmodalAddData(false)
+
     setLoading(true)
 
     const resp = await setMasrafAdd(usersToken, user_token(usersR), masrafName, getFieldId(departmanlar, drop, columns.departman_adi), !edit ? urls.masraf_merkezi_ekle : urls.masraf_merkezi_duzenle + dinamikData[columns.id])
 
     if (Number(resp[columns.sonuc]) === 1) {
+      stateClear()
       getMasraflarAll_()
     } else {
       return { apiStatus: 0 }
@@ -112,6 +115,19 @@ const App = ({ navigation }) => {
     setSearch("")
   }
 
+  const [refreshing, setRefreshing] = useState(false); // Yenileme durumu
+
+  const onRefresh = () => {
+
+    setFilteredDataSource(() => {
+      return []
+    })
+    setRefreshing(true);
+    setTimeout(() => {
+      getMasraflarAll_()
+    }, 2000);
+  };
+
   return <View style={{ ...style_.viewContainer }}>
 
     <LActionBar navigation={navigation} label={drawerLabel.MasrafMer} addClick={() => {
@@ -121,7 +137,7 @@ const App = ({ navigation }) => {
 
     <View style={{ ...style_.viewParent }}>
 
-      {!loading_ && filteredDataSource.length === 0 && <DataNull />}
+      {!loading_ && filteredDataSource.length === 0 && !refreshing && <DataNull />}
 
       <InputBoxSearch
         searchParamA={"Masraf Merkezi Ara"}
@@ -135,6 +151,12 @@ const App = ({ navigation }) => {
 
       {
         filteredDataSource && <FlatList
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+            />
+          }
           data={filteredDataSource}
           style={{ width: '100%', marginBottom: 40 }}
           renderItem={({ item }) => {
@@ -163,8 +185,8 @@ const App = ({ navigation }) => {
 
     </View>
 
-      {loading_ && < Prp txt={lang_.loading} />}
-      
+    {loading_ && < Prp txt={lang_.loading} />}
+
     <Modal
       transparent={true}
       animationType="slide"

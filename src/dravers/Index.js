@@ -11,13 +11,15 @@ import MasrafMer from './MasrafMer';
 import OdemeListesi from './OdemeListesi';
 import Santiyeler from './Santiyeler';
 import KullaniciProjeEkle from './KullaniciProjeEkle';
+import LabelNormalTwo from "../components/LabelNormalTwo";
 
 import { useDispatch, useSelector } from 'react-redux';
 import { ActionsReducer_ } from '../store/actionState/ActionsReducer';
 import { drawerLabel, drawerName } from '../staticData/tablesModel';
 import { imageexit, imagefirma, imagekullanici, imagelogo, imagemdep, imagemmas, imageodeme, imagesantiye } from '../staticData/ImagePath';
-import { columns } from '../config/ApiTablesCol';
-import { rol_admin_, user_rol } from '../staticData/StaticVariableMethod';
+import { rol_admin_, strParser, user_name, user_rol } from '../staticData/StaticVariableMethod';
+import { colors_ } from '../staticData/ColorStyle';
+import { lblSize } from '../staticData/SizeStyle';
 
 function App() {
 
@@ -48,8 +50,15 @@ function App() {
   function menuElements(img, label, onClick_) {
     return <>
       <TouchableOpacity style={{ flexDirection: 'row', width: '100%', height: 40, justifyContent: 'flex-start', alignItems: 'center', marginBottom: 5 }} onPress={() => { onClick_() }}>
-        <View style={{ marginLeft: 20, marginRight: 10 }}>{img}</View>
-        <Text>{label}</Text>
+        <View style={{
+          marginLeft: 20,
+          marginRight: 10
+        }}>{img}</View>
+        <Text style={{
+          fontWeight: '500',
+          fontSize: lblSize.labelSizeSm,
+          color: colors_.color_black,
+        }}>{label}</Text>
       </TouchableOpacity>
     </>
   }
@@ -58,9 +67,25 @@ function App() {
     return <>
       <ScrollView nestedScrollEnabled={true} scrollIndicatorInsets={{ right: 1 }} style={{ width: '100%' }}>
 
-        <View style={{ width: '100%', height: 100, marginTop: 20, marginBottom: 20, }}>
-          {imagelogo()}
-          <View style={{ opacity: 0.3, borderWidth: 0.2, marginTop: 15 }}></View>
+        <View style={{ width: '100%', height: 190 }}>
+
+          <View style={{ width: '100%', height: 140, top: 10 }}>
+            {imagelogo()}
+          </View>
+
+          <View style={{ width: '100%', height: 50, justifyContent: 'center', alignItems: 'flex-start', paddingLeft: 10, borderBottomWidth: 0.2 }}>
+            <Text style={{
+              fontWeight: '500',
+              fontSize: lblSize.labelSizeSm,
+              color: colors_.color_red, color: "black", opacity: 0.7
+            }}>Kullanıcı : {strParser(user_name(usersR), 22)}</Text>
+            <Text style={{
+              fontWeight: '500',
+              fontSize: lblSize.labelSizeSm,
+              color: colors_.color_red, color: "black", opacity: 0.7
+            }}>Rol : {strParser(user_rol(usersR), 25)}</Text>
+          </View>
+
         </View>
 
         {menuElements(imageodeme(), drawerLabel.OdemeListesi, () => props.navigation.navigate(drawerName.OdemeListesi))}

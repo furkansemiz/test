@@ -1,9 +1,8 @@
 
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { colors_ } from '../staticData/ColorStyle';
 import { TextInput } from 'react-native-paper';
-import { imageback } from '../staticData/ImagePath';
 
 const App = ({ keyboard = "default", mt = false, ds = false, label = "Email", inputvalue, inputOct }) => {
 

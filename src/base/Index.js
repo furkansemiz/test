@@ -8,27 +8,23 @@ import { CardStyleInterpolators, createStackNavigator } from '@react-navigation/
 import { ActionsReducer_ } from '../store/actionState/ActionsReducer';
 import Dravers from "../dravers/Index";
 import { colors_ } from '../staticData/ColorStyle';
-import { getObjectToArray2, getToken } from '../config/ApiHelper';
+import { getObjectToArray2, getToken, setFilePostTest } from '../config/ApiHelper';
 import Login from "../dravers/Login";
 import PushNotification from "react-native-push-notification";
-
+import { TextInputMask } from 'react-native-masked-text'
 import DocumentPicker, {
-    DirectoryPickerResponse,
-    DocumentPickerResponse,
-    isCancel,
-    isInProgress,
     types,
 } from 'react-native-document-picker'
 
-import { drawerName } from '../staticData/tablesModel';
 import { launchCamera } from 'react-native-image-picker';
 
-import { View, Image, AppState, Modal, StyleSheet, Button, Text, FlatList, ScrollView, Dimensions, Platform, TouchableOpacity } from 'react-native';
+import { View, Image, AppState, Modal, StyleSheet, Button, Text, FlatList, ScrollView, Dimensions, Platform, TouchableOpacity, SafeAreaView } from 'react-native';
 import LActionBarDetails from "../components/LActionBarDetails";
+import ModalSelectFiles from "../components/ModalSelectFiles";
 
 import Prp from "../components/Prp";
 import { lang_ } from '../staticData/tr';
-import { imageattach, imagedel } from '../staticData/ImagePath';
+import { imagedel, imageupload } from '../staticData/ImagePath';
 import LabelNormal from "../components/LabelNormal";
 import BtnOne from "../components/BtnOne";
 import ModalAlert from "../components/ModalAlert";
@@ -38,18 +34,14 @@ import LabelDetails from "../components/LabelDetails";
 import DateTimePickerModal from "react-native-modal-datetime-picker";
 import CheckBox from '@react-native-community/checkbox';
 
-import { formModelOdeme, formatNumber, odemeType, user_id, user_name, user_rol } from '../staticData/StaticVariableMethod';
-import { PERMISSIONS, RESULTS, requestMultiple, request } from 'react-native-permissions';
+import { formModelOdeme, odemeType, user_id, user_name, user_rol } from '../staticData/StaticVariableMethod';
+import { PERMISSIONS, RESULTS, requestMultiple } from 'react-native-permissions';
 import { line } from '../components/Line';
 import { compBorder, compOpacity, lblSize } from '../staticData/SizeStyle';
 import { columns } from '../config/ApiTablesCol';
 import moment from 'moment';
 import { getFieldId, getFieldName, getObjectToArray, getmasrafMerDepAll, setOdeme } from '../config/ApiHelper';
 import { linkPrefix, urls } from '../config/ApiUrl';
-import {
-    formatCurrency,
-    getSupportedCurrencies,
-} from "react-native-format-currency";
 
 const Stack = createStackNavigator()
 
@@ -60,10 +52,7 @@ function App({ navigation }) {
     const { usersToken } = useSelector(state => state.usersToken);
     const [loadingSplash, setLoadingSplash] = useState(false)
     const [loginLoading, setLoginLoading] = useState(false)
-    const [price, setprice] = useState([])
-    const [valueFormattedWithSymbol, valueFormattedWithoutSymbol, symbol] =
-        formatCurrency({ amount: Number(price), code: "ARS" });
-
+    const [loadingText, setLoadingText] = useState(lang_.loading)
     const [_token, setToken] = useState(null)
     const [_tokenFirebase, setTokenFirebase] = useState(null)
     const dispatch = useDispatch()
@@ -81,7 +70,7 @@ function App({ navigation }) {
         PushNotification.configure({
 
             onRegister: function (token) {
-                console.log("TOKEN: onRegister __", token);
+                //console.log("TOKEN: onRegister __", token);
                 setTokenFirebase(token.token)
             },
 
@@ -121,7 +110,7 @@ function App({ navigation }) {
             if (nextAppState === 'active') {
                 splashCreate()
             } else {
-                console.log("background clear : ");
+                // //console.log("background clear : ");
                 // dispatch(ActionsReducer_.set_odeme_clear())
             }
         };
@@ -138,6 +127,10 @@ function App({ navigation }) {
             setLoading(true)
             formDel()
             getmasrafMerDepAll_()
+            setfilesPath([])
+            setFilesDelete([])
+            setFilesSize(0)
+            filesizeadd(0)
         }
     }, [pageOdemeR])
 
@@ -145,11 +138,15 @@ function App({ navigation }) {
     const [loading_, setLoading] = useState(false)
     const [modalalert, setmodalalert] = useState(false)
     const [modalalertfinish, setmodalalertfinish] = useState(false)
+    const [modalyesnoupdatedel, setmodalyesnoupdatedel] = useState(false)
     const [modalAddData, setmodalAddData] = useState(false)
     const [check_, setCheck_] = useState(false)
     const [modalalertmsg, setmodalalertmsg] = useState("")
-    const [files, setfiles] = useState([])
-    const [filesName, setfilesName] = useState([])
+    const [modalalertmsgLocal, setmodalalertmsgLocal] = useState("")
+
+    const [filesPath, setfilesPath] = useState([])
+    const [filesDelete, setFilesDelete] = useState([])
+    const [filesSize, setFilesSize] = useState(0)
 
     const [dinamikdata, setdinamikdata] = useState([formModelOdeme])
     const [dinamikMasrafDep, setdinamikMasrafDep] = useState(0)
@@ -251,10 +248,10 @@ function App({ navigation }) {
     async function sendForm() {
 
         setmodalAddData(false)
+        setLoadingText(lang_.loading)
         setLoading(true)
-
         try {
-            await setOdeme(
+            const resp = await setOdeme(
                 usersToken,
                 usersR[0][columns.user_token],
                 projeId,
@@ -266,8 +263,30 @@ function App({ navigation }) {
                 urls.odeme_ekle
             )
 
-            setLoading(false)
             setmodalAddData(false)
+
+            console.log("resp['record'].length : ", resp['record'].length);
+            if (Number(resp['sonuc']) === 0 || resp['record'].length === 0) {
+                setLoading(false)
+                setmodalalertmsg(resp['msg'])
+                setmodalalertfinish(true)
+                return
+            }
+
+            const id_ = resp['record']['id']
+            const msg_ = resp['msg']
+
+            if (filesPath.length > 0) {
+                setLoadingText(lang_.fileUploadTxt)
+
+                for (let index = 0; index < filesPath.length; index++) {
+                    const resp_ = await setFilePostTest(_token, filesPath[index]['fileDest'], filesPath[index]['fileName'], filesPath[index]['fileType'], id_, "dosya")
+                    console.log("resp_ : ", resp_ , " :->" ,filesPath[index]['fileName']);
+                }
+            }
+
+            setLoading(false)
+            setmodalalertmsg(msg_)
             setmodalalertfinish(true)
 
         } catch (error) {
@@ -277,11 +296,6 @@ function App({ navigation }) {
     }
 
     function formControl(params) {
-        if (santiyeSef === "") {
-            setmodalalertmsg("Şef Adı Boş Olamaz.")
-            setmodalalert(true)
-            return
-        }
 
         const size = dinamikdata.length - 1
 
@@ -327,55 +341,64 @@ function App({ navigation }) {
             const image = await launchCamera({})
 
             if (!image.didCancel) {
-                // console.log("image : ", image.assets[0].uri);
-                console.log("image : ", image.assets[0].fileName);
-                const data = filesName
-                data.push("Dosya" + (data.length + 1))
-                setfilesName(data)
+                const data = filesPath
+                data.push({
+                    fileDest: image.assets[0]['uri'],
+                    fileName: image.assets[0]['fileName'],
+                    fileType: image.assets[0]['type']
+                })
 
-                const data2 = files
-                data2.push(image.assets[0].fileName)
-                setfiles(data2)
+                setfilesPath(data)
+                filesizeadd(filesPath.length)
 
-            } else {
-                console.log("kameradan resim çekme işlemi iptal edildi...");
             }
 
         } else {
             alert('Kamera izni vermelisiniz...')
-            console.log("kamera deniet...");
         }
 
+    }
+
+
+    function filesizeadd(params) {
+        console.log("params :", params);
+        setFilesSize(params)
     }
 
     const handleDocumentSelection = useCallback(async () => {
         try {
 
-            DocumentPicker.pick({
+            const response = await DocumentPicker.pick({
                 presentationStyle: 'fullScreen',
                 type: [types.allFiles],
                 allowMultiSelection: true,
                 copyTo: 'documentDirectory',
                 copyToCacheDirectory: false
-            }).then((response) => {
-                const data = files
-                console.log("response : ", response);
-                response.map((item) => {
-                    let varmi = false
-                    files.map((item_) => {
-                        if (item_ === item.name) {
-                            varmi = true
-                        }
-                    })
+            })
 
-                    !varmi && data.push(item.name)
+            const data = []
+
+            response.map((item) => {
+
+                let varmi = false
+
+                data.find((item_) => {
+                    if (item_.fileName === item.name) {
+                        varmi = true
+                    }
                 })
 
-                setfiles(data)
-
-                console.log("data : ", data);
-                dispatch(ActionsReducer_.set_odeme([{ status: true }]))
+                if (!varmi) {
+                    data.push({
+                        fileDest: item['fileCopyUri'],
+                        fileName: item['name'],
+                        fileType: item['type']
+                    })
+                }
             })
+
+            setfilesPath(data)
+            filesizeadd(data.length)
 
         } catch (err) {
             console.warn(err);
@@ -404,15 +427,25 @@ function App({ navigation }) {
                 visible={loadingSplash}
                 onRequestClose={() => { }}>
                 <View style={{ backgroundColor: colors_.color_white, justifyContent: 'center', alignContent: 'center', alignItems: 'center', width: '100%', height: '100%' }}>
-                    <Image style={{ backgroundColor: colors_.color_transparent, resizeMode: 'stretch' }} source={require('../images/logo.png')} />
+                    <Image style={{ backgroundColor: colors_.color_transparent, width: 250, height: 200, resizeMode: 'cover' }} source={require('../images/logo.png')} />
                 </View>
             </Modal>}
 
             {!loadingSplash && _token && usersR.length === 0 && pageOdemeR.length === 0 && _tokenFirebase && <Login loading={loginLoading} token={_token} tokenFirebase={_tokenFirebase} />}
 
-            {!loadingSplash && _token && usersR.length > 0 && pageOdemeR.length > 0 && <View style={{ ...style_.viewContainer }}>
+            {!loadingSplash && _token && usersR.length > 0 && pageOdemeR.length > 0 && <SafeAreaView style={{ ...style_.viewContainer }}>
 
-                <LActionBarDetails fw='bold' navigation={() => { dispatch(ActionsReducer_.set_odeme_clear()) }} label={"Ödeme Ekle"} />
+                <LActionBarDetails fw='bold' navigation={() => {
+
+                    setfilesPath([])
+                    setFilesDelete([])
+                    setFilesSize(0)
+
+                    setTimeout(() => {
+                        dispatch(ActionsReducer_.set_odeme_clear())
+                    }, 100)
+
+                }} label={"Ödeme Ekle"} />
 
                 <View style={{ ...style_.viewParent }}>
 
@@ -426,26 +459,37 @@ function App({ navigation }) {
 
                             <View style={{ marginBottom: 20, top: 10, width: '100%', alignItems: 'center', justifyContent: 'space-between', flexDirection: 'row', paddingLeft: 15, paddingRight: 10, height: 40, borderWidth: 1, borderRadius: 5, borderColor: colors_.color_silver_bold, opacity: 1 }}>
 
-                                <TouchableOpacity style={{ borderColor: colors_.color_silver_bold, opacity: 1, borderRightWidth: 1, borderRightColor: 'black', height: '100%', width: Dimensions.get('window').width - 90, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start' }}
-                                    onPress={() => {
-                                        console.log("file istem : ", files);
-                                        // handleDocumentSelection()
-                                        // permission()
-                                        alert('Dosya yükleme modülü henüz hazır değil!')
-                                    }}>
-                                    <Text >{files.length} Dosya Seçildi</Text>
+                                <TouchableOpacity style={{ borderColor: colors_.color_silver_bold, opacity: 1, borderRightWidth: 1, borderRightColor: 'black', height: '100%', width: Dimensions.get('window').width - 120, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start' }}>
+                                    <Text >{filesSize} Dosya Seçildi</Text>
                                 </TouchableOpacity>
 
-                                <TouchableOpacity style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', width: 50 }}
-                                    onPress={() => {
-                                        setfiles((item) => {
-                                            console.log("item : ", item);
-                                            return []
+                                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', width: 80 }}>
+                                    <TouchableOpacity style={{ width: 40, justifyContent: 'center', alignItems: 'center' }} onPress={() => {
+                                        if (filesPath.length > 0) {
+
+                                            const data = filesPath
+
+                                            setfilesPath((prevs) => {
+                                                const newdata = prevs.filter((item) => {
+                                                    data.push(item)
+                                                    return item
+                                                })
+                                                setFilesDelete(() => { return data })
+                                                return newdata
+                                            })
+
+                                            setfilesPath(() => { return [] })
+
+                                            filesizeadd(0)
+
                                         }
-                                        )
                                     }}>
-                                    {imagedel({ width: 30, height: 30 })}
-                                </TouchableOpacity>
+                                        {imagedel()}
+                                    </TouchableOpacity>
+                                    <TouchableOpacity style={{ width: 40, justifyContent: 'center', alignItems: 'center' }} onPress={() => { setmodalyesnoupdatedel(true) }}>
+                                        {imageupload()}
+                                    </TouchableOpacity>
+                                </View>
 
                             </View>
 
@@ -480,6 +524,11 @@ function App({ navigation }) {
 
                             <View style={{ width: '100%', marginBottom: 10, justifyContent: 'center', alignItems: 'center' }}>
                                 <BtnOne h={40} label={"Ödeme İşlemine Devam Et"} onClick={() => {
+                                    if (santiyeSef === "") {
+                                        setmodalalertmsg("Şef Adı Boş Olamaz.")
+                                        setmodalalertmsgLocal(true)
+                                        return
+                                    }
                                     setmodalAddData(true)
                                 }}></BtnOne>
                             </View>
@@ -490,7 +539,7 @@ function App({ navigation }) {
 
                 </View>
 
-                {loading_ && < Prp txt={lang_.loading} />}
+                {loading_ && < Prp txt={loadingText} />}
 
                 <Modal
                     transparent={true}
@@ -562,32 +611,35 @@ function App({ navigation }) {
 
                                                 <InputBoxNormal label={"IBAN"} inputOct={(val) => { dinamikdataregister(item.id, val, "alici_iban") }} inputvalue={dinamikdata[item.id]['alici_iban']}></InputBoxNormal>
 
-                                                <InputBoxNormal label={"Ödeme Tutarı"} inputOct={(val) => {
+                                                <LabelNormal label1={"Tutar"} fontsize={lblSize.labelSizeSmX} op={compOpacity.opac} ></LabelNormal>
 
-                                                    // console.log("val original :", val);
-                                                    // const digits = []
+                                                <View style={{ width: '100%', height: 40, justifyContent: 'center', alignItems: 'center', borderRadius: 5, borderWidth: 0.5, borderColor: colors_.color_silver_bold }}>
+                                                    <TextInputMask style={{ left: 10, width: '100%' }}
+                                                        type={'money'}
 
-                                                    // console.log("val leng : ", val.length);
-                                                    // let say = 0
-                                                    // for (let i = val.length; i >= 0; i--) {
+                                                        options={
+                                                            {
 
-                                                    //     let digit = val.charAt(i)
-                                                    //     say++
-                                                    //     if (say === 4 && i > 0) {
-                                                    //         digit = "." + digit
-                                                    //         say = 0
-                                                    //     }
+                                                                maskType: 'BRL',
+                                                                precision: 0,
+                                                                separator: ',',
+                                                                delimiter: '.',
+                                                                unit: '',
+                                                                withDDD: true,
+                                                                signPosition: 'beforePrefix',
+                                                                // suffixUnit:'TL'
+                                                                // the options for your mask if needed
+                                                            }
+                                                        }
 
-                                                    //     console.log("charat : ", val.charAt(i));
-                                                    //     digit.length > 0 && val.charAt(i) > 0 && digits.push(digit)
-                                                    //     console.log("digits : ", digits);
-                                                    // }
+                                                        // dont forget to set the "value" and "onChangeText" props
+                                                        value={dinamikdata[item.id]['tutar']}
+                                                        onChangeText={text => {
+                                                            dinamikdataregister(item.id, text, "tutar")
+                                                        }}
+                                                    />
 
-                                                    // setprice(val)
-                                                    dinamikdataregister(item.id, val, "tutar")
-
-                                                }} inputvalue={dinamikdata[item.id]['tutar']}>
-                                                </InputBoxNormal>
+                                                </View>
                                                 {/* <Text>{valueFormattedWithSymbol}</Text> */}
 
                                                 {dinamikdata[item.id]['odeme_turu'] === "cek" && <>
@@ -649,16 +701,34 @@ function App({ navigation }) {
 
                 </Modal >
 
-                <ModalAlert loading={modalalertfinish} label1={"Ödeme İsteği Başarılı Bir Şekilde Alındı."} btnOk={() => {
+                <ModalAlert loading={modalalertfinish} label1={modalalertmsg} btnOk={() => {
                     setmodalalertfinish(false)
                     setTimeout(() => {
                         dispatch(ActionsReducer_.set_odeme_clear())
                     }, 200);
                 }}></ModalAlert>
 
-            </View >
+            </SafeAreaView >
 
             }
+
+            <ModalAlert loading={modalalertmsgLocal} label1={modalalertmsg} btnOk={() => { setmodalalertmsgLocal(false) }}></ModalAlert>
+
+            <ModalSelectFiles
+                loading={modalyesnoupdatedel}
+                btnUpdate={() => {
+                    setmodalyesnoupdatedel(false)
+                    setTimeout(() => {
+                        permission()
+                    }, 100);
+                }}
+                btnDelete={() => {
+                    setmodalyesnoupdatedel(false)
+                    setTimeout(() => {
+                        handleDocumentSelection()
+                    }, 100);
+                }}
+                btnCancel={() => { setmodalyesnoupdatedel(false) }} ></ModalSelectFiles>
 
         </View >
 

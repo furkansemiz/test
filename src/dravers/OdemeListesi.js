@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { View, Text, StyleSheet, FlatList, Modal, ScrollView, Dimensions, Platform } from 'react-native';
+import { View, Text, StyleSheet, FlatList, Modal, ScrollView, Dimensions, Platform, RefreshControl } from 'react-native';
 import LActionBar from "../components/LActionBar";
 import LActionBarDetails from "../components/LActionBarDetails";
 
@@ -26,7 +26,7 @@ import { colors_ } from '../staticData/ColorStyle';
 import { line } from '../components/Line';
 import { compBorder, lblSize } from '../staticData/SizeStyle';
 import { columns } from '../config/ApiTablesCol';
-import { getFieldName, getIslemler, setOdemeOnay } from '../config/ApiHelper';
+import { getFieldName, getIslemler, setDellGlobalGet, setOdemeOnay } from '../config/ApiHelper';
 import { linkPrefix, urls } from '../config/ApiUrl';
 import { useDispatch, useSelector } from 'react-redux';
 import { rol_admin_, strParser, user_id, user_rol, user_token } from '../staticData/StaticVariableMethod';
@@ -39,7 +39,6 @@ const App = ({ navigation }) => {
 
   const [odemeDetay, setodemeDetay] = useState([])
   const [odemeOnay, setodemeOnay] = useState([])
-  const [yoneticisayisi, setyoneticisayisi] = useState(0)
   const [loading_, setLoading] = useState(false)
   const [toplabelStat, settoplabelStat] = useState([{ data: true }, { data: false }, { data: false }, { data: false }])
   const [details, setdetails] = useState(false)
@@ -54,6 +53,7 @@ const App = ({ navigation }) => {
 
   const [search, setSearch] = React.useState("");
   const [redSebebi, setredSebebi] = React.useState("");
+  const [redSebebilabel, setredSebebilabel] = React.useState("");
   const [filteredDataSource, setFilteredDataSource] = useState([]);
 
   const [odemelerList, setOdemelerList] = useState([]);
@@ -68,8 +68,11 @@ const App = ({ navigation }) => {
     odemeBekleyen: "/bekleyen",
     odemeOk: "/onayladiklarim",
     odemeRed: "/reddedilenler",
+    odemeTamam: "/tamamlananlar",
     all: "/all"
   }
+
+  const [pageLink, setPageLink] = useState("")
 
   useEffect(() => {
 
@@ -95,6 +98,8 @@ const App = ({ navigation }) => {
   }, [filteredDataSource])
 
   async function getOperation(linkNext) {
+    setPageLink(linkNext)
+    console.log("ödeme listesi link : ", getLink(linkNext));
 
     const resp = await getIslemler(getLink(linkNext))
 
@@ -108,11 +113,15 @@ const App = ({ navigation }) => {
 
     setLoading(() => { return false })
 
+    // console.log(resp)
+
     if (islemdetay.length > 0) {
       setislemdetay(() => { return [] })
       // setmodalalertmsg(() => { return "İşlem onaylandı" })
       // setmodalalert(true)
     }
+
+    setRefreshing(false);
 
   }
 
@@ -126,22 +135,20 @@ const App = ({ navigation }) => {
       return item
     }))
 
+    setLoading(true)
+
     switch (params) {
       case 0:
-        //console.log("Bekleyenlere git");
-        setLoading(true)
         getOperation(odemeType.odemeBekleyen)
         break;
       case 1:
-        setLoading(true)
         getOperation(odemeType.odemeOk)
         break;
       case 2:
-        setLoading(true)
         getOperation(odemeType.odemeRed)
         break;
       case 3:
-        //console.log("Tamamlananlara git");
+        getOperation(odemeType.odemeTamam)
         break;
     }
   }
@@ -219,7 +226,6 @@ const App = ({ navigation }) => {
         //console.log("response... : ", error);
       }
 
-
     }, 200);
 
   }
@@ -295,12 +301,29 @@ const App = ({ navigation }) => {
     }
   }
 
-  function kayitSil(item) {
-    setTimeout(() => {
-      console.log(item)
+  async function kayitSil(item) {
 
+    setTimeout(async () => {
+      setLoading(true)
+      const resp = await setDellGlobalGet(urls.odeme_sil + item.id)
+      setLoading(false)
+      setmodalalertmsg(resp.msg)
+      setmodalalert(true)
     }, 100);
   }
+
+  const [refreshing, setRefreshing] = useState(false); // Yenileme durumu
+
+  const onRefresh = () => {
+
+    setFilteredDataSource(() => {
+      return []
+    })
+    setRefreshing(true)
+    setTimeout(() => {
+      getOperation(pageLink)
+    }, 2000)
+  };
 
   return <View style={{ ...style_.viewContainer }}>
 
@@ -323,10 +346,16 @@ const App = ({ navigation }) => {
         sc={false}
         img={imagesearch()} />
 
-      {!loading_ && filteredDataSource.length === 0 && <DataNull />}
+      {!loading_ && filteredDataSource.length === 0 && !refreshing && <DataNull />}
 
       {
         filteredDataSource && <FlatList
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+            />
+          }
           data={filteredDataSource}
           style={{ width: '100%', marginBottom: user_rol(usersR) !== rol_admin_ ? 80 : 40 }}
           renderItem={({ item, index }) => {
@@ -352,8 +381,6 @@ const App = ({ navigation }) => {
 
                 <View style={{ marginBottom: -10, marginRight: -20, width: '100%', flexDirection: 'row', justifyContent: 'flex-end' }}>
                   <BtnTwo label={"Detaylı Gör"} onClick={() => {
-                    //console.log(item);
-                    setyoneticisayisi(() => { return item[columns.yonetici_sayisi] })
                     setodemeOnay(item[columns.odeme_onay])
                     setodemeDetay(item[columns.odeme_part])
                     setdetails(true)
@@ -491,14 +518,18 @@ const App = ({ navigation }) => {
             <View style={{ ...style_.activityIndicatorWrapper }}>
 
               <View style={{ width: '100%', padding: 5, justifyContent: 'space-around' }}>
-                <InputBoxNormal mt={true} label={"Reddedilme Sebebi"} inputOct={(val) => { setredSebebi(val) }} inputvalue={redSebebi}></InputBoxNormal>
+                <InputBoxNormal mt={true} label={"Reddedilme Sebebi"} inputOct={(val) => {
+                  val.length === 0 ? setredSebebilabel("Lütfen geçerli bir Red sebebi yazınız !") : setredSebebilabel("")
+                  setredSebebi(val)
+                }} inputvalue={redSebebi}></InputBoxNormal>
+                <Text style={{ fontWeight: '500', fontSize: lblSize.labelSizeSmX, color: colors_.color_red, width: '100%', textAlign: 'center', marginBottom: 10 }}>{redSebebilabel}</Text>
               </View>
 
               <View style={{ width: '80%', height: 100, justifyContent: 'space-between' }}>
 
                 <BtnOne h={40} label={"Onayla"} onClick={() => {
                   if (redSebebi === "") {
-                    setredSebebi("Red Sebebi Belirtilmemiş...")
+                    setredSebebilabel("Lütfen geçerli bir Red sebebi yazınız !")
                     return
                   }
                   setmodalIslemOnayRed(false)

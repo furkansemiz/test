@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, StyleSheet, FlatList, Modal, ScrollView, Platform, Dimensions } from 'react-native';
+import { View, StyleSheet, FlatList, Modal, ScrollView, Platform, Dimensions, RefreshControl } from 'react-native';
 import LActionBar from "../components/LActionBar";
 import LActionBarDetails from "../components/LActionBarDetails";
 
@@ -91,20 +91,24 @@ const App = ({ navigation }) => {
     setFilteredDataSource(resp[2])
     stateClear()
     setLoading(false)
+    setRefreshing(false)
   }
 
   async function santiyeAdd(firmaName, santiyeName, sehirName, projeKodu, edit) {
+    
     if (firmaName === "" || santiyeName === "" || sehirName === "" || projeKodu === "") {
       setmodalalertmsg("Formda boş değer olamaz.")
       setmodalalert(true)
       return
     }
-
+    
+    setmodalAddData(false)
     setLoading(true)
 
     const resp = await setSantiyeAdd(usersToken, user_token(usersR), getFieldId(firmalar, firmaName, columns.firma_ad), santiyeName, sehirName, projeKodu, !edit ? urls.santiye_ekle : urls.santiye_duzenle + dinamikData[columns.id])
 
     if (Number(resp[columns.sonuc]) === 1) {
+      stateClear()
       getSantiyeAll_()
     } else {
       return { apiStatus: 0 }
@@ -121,7 +125,20 @@ const App = ({ navigation }) => {
       return { apiStatus: 0 }
     }
   }
-  
+
+  const [refreshing, setRefreshing] = useState(false); // Yenileme durumu
+
+  const onRefresh = () => {
+    setFilteredDataSource(() => {
+      return []
+    })
+    setRefreshing(true)
+    setTimeout(() => {
+      getSantiyeAll_()
+    }, 2000)
+  };
+
+
   return <View style={{ ...style_.viewContainer }}>
 
 
@@ -133,7 +150,7 @@ const App = ({ navigation }) => {
     <View style={{ ...style_.viewParent }}>
 
 
-      {!loading_ && filteredDataSource.length === 0 && <DataNull />}
+      {!loading_ && filteredDataSource.length === 0 && !refreshing && <DataNull />}
 
       <InputBoxSearch
         searchParamA={"Şantiye Ara"}
@@ -147,6 +164,12 @@ const App = ({ navigation }) => {
 
       {
         filteredDataSource && <FlatList
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+            />
+          }
           data={filteredDataSource}
           style={{ width: '100%', marginBottom: 40 }}
           renderItem={({ item }) => {

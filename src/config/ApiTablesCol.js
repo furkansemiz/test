@@ -1,6 +1,7 @@
 
 const columns = {
     id: "id",
+    odeme_id: "odeme_id",
     _token: "_token",
     device_token:"device_token",
     created_at: "created_at",

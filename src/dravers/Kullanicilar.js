@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, StyleSheet, FlatList, Modal, Dimensions, ScrollView, Platform } from 'react-native';
+import { View, StyleSheet, FlatList, Modal, Dimensions, ScrollView, Platform, RefreshControl } from 'react-native';
 import LActionBar from "../components/LActionBar";
 import LActionBarDetails from "../components/LActionBarDetails";
 
@@ -78,22 +78,30 @@ const App = ({ navigation }) => {
 
     const resp = await getKullaniciAll()
 
+    setFilteredDataSource(() => {
+      return []
+    })
+
     console.log("resp : ", resp);
     setLoading(false)
     setKullanicilar(resp[0])
     setFilteredDataSource(resp[0])
     setKullaniciRoller(resp[1])
     stateClear()
-
+    setRefreshing(false)
   }
 
   async function kullaniciAdd(kullaniciName_, kullaniciEmail, kullaniciPass, kullaniciRole, edit) {
+    
+    
     if (kullaniciName_ === "" || kullaniciEmail === "" || kullaniciRole === "") {
+ 
       setmodalalertmsg("Formda boş değer olamaz.")
       setmodalalert(true)
       return
     }
-    stateClear()
+    setmodalAddData(false)
+    
     setLoading(true)
 
     const resp = await setKullaniciAdd(usersToken, user_token(usersR), kullaniciName_, kullaniciEmail, kullaniciPass, kullaniciRole, !edit ? urls.kullanici_ekle : urls.kullanici_duzenle + dinamikData[columns.id])
@@ -122,8 +130,16 @@ const App = ({ navigation }) => {
     setKullaniciPass("")
   }
 
-  return <View style={{ ...style_.viewContainer }}>
+  const [refreshing, setRefreshing] = useState(false);
 
+  const onRefresh = () => {
+    setRefreshing(true);
+    setTimeout(() => {
+      getKullanicilarAll_()
+    }, 2000);
+  };
+
+  return <View style={{ ...style_.viewContainer }}>
 
     <LActionBar navigation={navigation} label={drawerLabel.Kullanicilar} addClick={() => {
       setmodalEditMode(false)
@@ -143,10 +159,16 @@ const App = ({ navigation }) => {
         sc={false}
         img={imagesearch()} />
 
-      {!loading_ && filteredDataSource.length === 0 && <DataNull />}
+      {!loading_ && filteredDataSource.length === 0 && !refreshing && <DataNull />}
 
       {
         filteredDataSource.length > 0 && <FlatList
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+            />
+          }
           data={filteredDataSource}
           style={{ width: '100%', marginBottom: 50 }}
           renderItem={({ item, index }) => {

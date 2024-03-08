@@ -13,6 +13,8 @@ function getConfig() {
 const instance = axios.create()
 
 function urlCreate(params) {
+    console.log("urlCreate " ,params.startsWith("http") ? params : linkPrefix + params);
+
     return params.startsWith("http") ? params : linkPrefix + params
 }
 
@@ -22,7 +24,6 @@ const post = async (url, params) => {
 }
 
 const get = async (url) => {
-    console.log("url : ", urlCreate(url));
     const { data } = await instance.get(urlCreate(url), getConfig());
     return data;
 }

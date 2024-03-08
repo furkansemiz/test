@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, StyleSheet, FlatList, Modal, Dimensions, Platform } from 'react-native';
+import { View, StyleSheet, FlatList, Modal, Dimensions, Platform, RefreshControl } from 'react-native';
 import LActionBar from "../components/LActionBar";
 import LActionBarDetails from "../components/LActionBarDetails";
 
@@ -70,20 +70,25 @@ const App = ({ navigation }) => {
     setFirmalar(resp)
     setFilteredDataSource(resp)
     stateClear()
+    setRefreshing(false)
   }
 
   async function firmalarAdd(firmaName_, firmaVkn_, edit) {
+   
     if (firmaName_ === "" || firmaVkn_ === "") {
       setmodalalertmsg("Formda boş değer olamaz.")
       setmodalalert(true)
       return
     }
-    stateClear()
+    
+    setmodalAddData(false)
+
     setLoading(true)
 
     const resp = await setFirmaAdd(usersToken, user_token(usersR), firmaName_, firmaVkn_, !edit ? urls.firma_ekle : urls.firma_duzenle + dinamikData[columns.id])
 
     if (Number(resp[columns.sonuc]) === 1) {
+      stateClear()
       getFirmalarAll_()
     } else {
       return { apiStatus: 0 }
@@ -107,6 +112,22 @@ const App = ({ navigation }) => {
     setSearch("")
   }
 
+  const [refreshing, setRefreshing] = useState(false)
+
+  // Yenileme fonksiyonu
+  const onRefresh = () => {
+
+    setFilteredDataSource(() => {
+      return []
+    })
+    setRefreshing(true);
+    setTimeout(() => {
+
+      getFirmalarAll_()
+
+    }, 2000)
+  };
+
   return <View style={{ ...style_.viewContainer }}>
 
 
@@ -129,10 +150,16 @@ const App = ({ navigation }) => {
         sc={false}
         img={imagesearch()} />
 
-      {!loading_ && filteredDataSource.length === 0 && <DataNull />}
+      {!loading_ && filteredDataSource.length === 0 && !refreshing && <DataNull />}
 
       {
         filteredDataSource && <FlatList
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+            />
+          }
           data={filteredDataSource}
           style={{ width: '100%', marginBottom: 50 }}
           renderItem={({ item, index }) => {
@@ -164,7 +191,7 @@ const App = ({ navigation }) => {
 
     </View>
 
-      {loading_ && < Prp txt={lang_.loading} />}
+    {loading_ && < Prp txt={lang_.loading} />}
 
     <Modal
       transparent={true}
@@ -206,7 +233,7 @@ const App = ({ navigation }) => {
 
       </View>
 
-    <ModalAlert loading={modalalert} label1={modalalertmsg} btnOk={() => { setmodalalert(false) }}></ModalAlert>
+      <ModalAlert loading={modalalert} label1={modalalertmsg} btnOk={() => { setmodalalert(false) }}></ModalAlert>
 
     </Modal>
 

@@ -5,7 +5,7 @@ import { colors_ } from './ColorStyle';
 const style = {
     width: 18,
     height: 18,
-    tintColor: colors_.color_label_silver
+    tintColor: colors_.color_black
 }
 
 function imagedel2() { return <Image style={{ ...style,width:22,height:22,right:5, tintColor:colors_.color_orange }} resizeMode='contain' source={require('../images/del.png')}></Image> }
@@ -31,8 +31,14 @@ function imageattach() { return <Image style={{ ...style }} resizeMode='contain'
 function imagecalendar() { return <Image style={{ ...style }} resizeMode='contain' source={require('../images/calendar.png')}></Image> }
 function imagemail() { return <Image style={{ ...style, width: 24, height: 24 }} resizeMode='contain' source={require('../images/mail.png')}></Image> }
 function imagesearch() { return <Image style={{ ...style }} resizeMode='contain' source={require('../images/search.png')}></Image> }
+function imageupload() { return <Image style={{ ...style }} resizeMode='contain' source={require('../images/upload.png')}></Image> }
+function imagecamera() { return <Image style={{ ...style }} resizeMode='contain' source={require('../images/camera.png')}></Image> }
+function imagefiles() { return <Image style={{ ...style }} resizeMode='contain' source={require('../images/files.png')}></Image> }
 
 export {
+    imagecamera,
+    imagefiles,
+    imageupload,
     imagedel2,
     imageback2,
     imagesearch,
