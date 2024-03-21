@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
-import { View, Text, Modal, StyleSheet } from 'react-native';
+import { View, Text, Modal, StyleSheet, ScrollView, Dimensions } from 'react-native';
 
 import Prp from "../components/Prp";
 import { lang_ } from '../staticData/tr';
 import { colors_ } from '../staticData/ColorStyle';
 import { useDispatch } from 'react-redux';
-import { imagekullanici, imagelogo, imagemail } from '../staticData/ImagePath';
+import { imagekullanici, imagelogo, imagemail, imagepassword } from '../staticData/ImagePath';
 import InputBoxNormalimg from "../components/InputBoxNormalimg";
 import BtnOne from "../components/BtnOne";
 import { ActionsReducer_ } from '../store/actionState/ActionsReducer';
@@ -14,7 +14,9 @@ import { setLogin } from '../config/ApiHelper';
 import { urls } from '../config/ApiUrl';
 import { columns } from '../config/ApiTablesCol';
 
-const App = ({ loading, token,tokenFirebase }) => {
+const App = ({ navigation, route }) => {
+
+  const { token, tokenFirebase } = route.params;
 
   const dispatch = useDispatch()
 
@@ -27,7 +29,7 @@ const App = ({ loading, token,tokenFirebase }) => {
   async function setLogin_(email, pass) {
     setLoading(true)
     try {
-      const res = await setLogin(token,tokenFirebase, email, pass, urls.login)
+      const res = await setLogin(token, tokenFirebase, email, pass, urls.login)
       setLoading(false)
       if (res[columns.sonuc] === 1) {
         dispatch(ActionsReducer_.set_users([res]))
@@ -41,51 +43,50 @@ const App = ({ loading, token,tokenFirebase }) => {
   }
 
   return <>
-    <View style={{ ...styles.container }}>
+    <ScrollView nestedScrollEnabled={true} scrollIndicatorInsets={{ right: 1 }} style={{ width: '100%' }}>
 
-      <Modal
-        transparent={true}
-        animationType="fade"
-        visible={loading}
-        onRequestClose={() => { }}>
-        <View style={styles.modalBackground}>
-          <View style={{ top: 20, width: '60%', height: '30%' }}>
-            {imagelogo()}
-          </View>
+      <View style={{ ...styles.container, height: Dimensions.get('window').height }}>
 
-          <View style={{ ...styles.viewParent }}>
-            <Text style={{ ...styles.txt }}>Giriş Yap</Text>
-          </View>
+        <View style={{ top: 20, width: '60%', height: '30%' }}>
+          {imagelogo()}
+        </View>
 
-          <View style={{ ...styles.viewParent }}>
+        <View style={{ ...styles.viewParent }}>
+          <Text style={{ ...styles.txt }}>Giriş Yap</Text>
+        </View>
 
-            <InputBoxNormalimg sc={false} img={imagemail()} tag={"E-Posta"} inputvalue={email_} inputOct={(val) => { setEmail(val) }}></InputBoxNormalimg>
+        <View style={{ ...styles.viewParent }}>
 
-            <InputBoxNormalimg sc={true} img={imagekullanici()} tag={"Şifre"} inputvalue={pass_} inputOct={(val) => { setPass(val) }}></InputBoxNormalimg>
+          <InputBoxNormalimg sc={false} img={imagemail()} tag={"E-Posta"} inputvalue={email_} inputOct={(val) => { setEmail(val) }}></InputBoxNormalimg>
 
-          </View>
-
-          <View style={{ ...styles.viewParent }}>
-            <BtnOne label={"Giriş Yap"} onClick={() => { setLogin_("sistem@mail.com", "123456789a") }} />
-            {/* <BtnOne label={"Giriş Yap"} onClick={() => { setLogin_(email_, pass_) }} /> */}
-          </View>
+          <InputBoxNormalimg sc={true} img={imagepassword()} tag={"Şifre"} inputvalue={pass_} inputOct={(val) => { setPass(val) }}></InputBoxNormalimg>
 
         </View>
 
-        {loading_ && <View style={{ width: '100%', height: '100%', position: 'absolute' }}>
-          < Prp txt={lang_.loading}></Prp>
-        </View>}
+        <View style={{ ...styles.viewParent, top: 10, }}>
+
+          <BtnOne mb={10} label={"Giriş Yap"} onClick={() => { setLogin_(email_, pass_) }} />
+
+          {/* <BtnOne bgColor={colors_.color_blue} label={"Kayıt Ol"} onClick={() => { navigation.navigate('Register') }} /> */}
+
+        </View>
+
 
         <ModalAlert loading={modalalert} label1={modalalertmsg} btnOk={() => { setmodalalert(false) }}></ModalAlert>
 
-      </Modal>
+      </View>
 
-    </View>
+      {loading_ && <View style={{ width: '100%', height: '100%', position: 'absolute' }}>
+        < Prp txt={lang_.loading}></Prp>
+      </View>}
+
+    </ScrollView>
   </>
+
 }
 
 const styles = StyleSheet.create({
-  container: { width: '100%', height: '100%', justifyContent: 'flex-start', alignItems: 'center' },
+  container: { width: '100%', backgroundColor: 'white', height: '100%', justifyContent: 'flex-start', alignItems: 'center' },
   modalBackground: { flex: 1, alignItems: 'center', backgroundColor: colors_.color_white },
   viewParent: { width: '85%', height: 100, top: 10, justifyContent: 'center', alignItems: 'center' },
   txt: { width: '100%', textAlign: 'center', fontSize: 24, top: 10, fontWeight: 'bold', color: colors_.color_lbl1, opacity: 0.7 }

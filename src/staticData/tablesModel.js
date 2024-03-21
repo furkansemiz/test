@@ -1,37 +1,15 @@
-
-const tModelUser = {
-
-}
-
-const tModelLocalData = {
-
-}
-
-const tModelPackage = {
-
-}
-
-const tModelFileTransfer = {
-
-}
-
-const tModelOther = {
-
-}
-
-export const drawerName = {
+const drawerName = {
     OdemeListesi: "OdemeListesi",
-    OdemeEkle:"OdemeEkle",
+    OdemeEkle: "OdemeEkle",
     Firmalar: "Firmalar",
     Kullanicilar: "Kullanicilar",
-    KullaniciProjeEkle:"KullaniciProjeEkle",
+    KullaniciProjeEkle: "KullaniciProjeEkle",
     MasrafDep: "MasrafDep",
     MasrafMer: "MasrafMer",
     Santiyeler: "Santiyeler",
-    Login:"Login"
+    Login: "Login"
 }
-
-export const drawerLabel = {
+const drawerLabel = {
     OdemeListesi: "Ödemeler",
     Detay: "Detay",
     DetayOdeme: "Ödeme Detayı",
@@ -41,16 +19,10 @@ export const drawerLabel = {
     Santiyeler: "Şantiyeler",
     MasrafDep: "Masraf Departmanı",
     MasrafMer: "Masraf Merkezi",
-    OdemeEkleOnayla:"Ödeme Ekle",
-    KullaniciProjeEkle:"Kullanıcıya Proje Ata",
-    Login:"Login",
+    OdemeEkleOnayla: "Ödeme Ekle",
+    KullaniciProjeEkle: "Kullanıcıya Proje Ata",
+    Login: "Login",
     Exit: "Çıkış",
 }
 
-export {
-    tModelUser,
-    tModelLocalData,
-    tModelPackage,
-    tModelFileTransfer,
-    tModelOther
-}
+export { drawerLabel, drawerName }

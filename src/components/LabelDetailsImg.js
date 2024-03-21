@@ -4,7 +4,7 @@ import { colors_ } from '../staticData/ColorStyle';
 import { imagedots } from '../staticData/ImagePath';
 import { lblSize } from '../staticData/SizeStyle';
 
-const App = ({ img, label1, onClick }) => {
+const App = ({ imageStatus = true, img, label1, onClick }) => {
 
   const style_ = StyleSheet.create({
     touch: {
@@ -40,9 +40,9 @@ const App = ({ img, label1, onClick }) => {
         {img}
         <Text style={{ ...style_.label }}>{label1}</Text>
       </View>
-      <TouchableOpacity style={{ ...style_.touch }} onPress={() => onClick()}>
+      {imageStatus && <TouchableOpacity style={{ ...style_.touch }} onPress={() => onClick()}>
         {imagedots()}
-      </TouchableOpacity>
+      </TouchableOpacity>}
     </View>
   </>
 }

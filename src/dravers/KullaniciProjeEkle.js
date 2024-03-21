@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, StyleSheet, FlatList, Modal, Platform, Dimensions, RefreshControl } from 'react-native';
+import { View, StyleSheet, FlatList, Modal, Platform, Dimensions, RefreshControl, SafeAreaView } from 'react-native';
 import LActionBar from "../components/LActionBar";
 import LActionBarDetails from "../components/LActionBarDetails";
 
@@ -25,7 +25,8 @@ import { compBorder, compOpacity, lblSize } from '../staticData/SizeStyle';
 import { getFieldId, getFieldName, setDellGlobal, getObjectToArray, setProjeAdd, getUserAndProject } from '../config/ApiHelper';
 import { columns } from '../config/ApiTablesCol';
 import { urls } from '../config/ApiUrl';
-import { searchState, searchStateMulti, user_token } from '../staticData/StaticVariableMethod';
+import { rol_I_, searchState, searchStateMulti, user_rol, user_token } from '../staticData/StaticVariableMethod';
+import { style_ } from '../staticData/Style';
 
 const App = ({ navigation }) => {
 
@@ -70,7 +71,7 @@ const App = ({ navigation }) => {
 
   async function getUserAndProjectAll_() {
     const resp = await getUserAndProject()
-    
+    setFilteredDataSource(() => { return [] })
     setLoading(false)
     setProjeler(resp[0])
     setKullanicilar(resp[1])
@@ -91,14 +92,14 @@ const App = ({ navigation }) => {
     setRefreshing(false)
   }
 
-  async function projeAdd(edit,kullanici,proje) {
+  async function projeAdd(edit, kullanici, proje) {
 
     if (kullanici === "" || proje === "") {
       setmodalalertmsg("Formda Boş değer olamaz.")
       setmodalalert(true)
       return
     }
-    
+
     setmodalAddData(false)
 
     setLoading(true)
@@ -122,87 +123,88 @@ const App = ({ navigation }) => {
     }
   }
 
-  const [refreshing, setRefreshing] = useState(false); 
+  const [refreshing, setRefreshing] = useState(false);
 
   const onRefresh = () => {
-
-    setFilteredDataSource(() => {
-      return []
-    })
-    setRefreshing(true); 
+    setRefreshing(true);
     setTimeout(() => {
       getUserAndProjectAll_()
-    }, 2000);
+    }, 1000);
   };
-  
-  return <View style={{ ...style_.viewContainer }}>
 
-    <LActionBar navigation={navigation} label={drawerLabel.KullaniciProjeEkle} addClick={() => {
+
+  return <SafeAreaView style={style_.viewContainer}>
+
+    <LActionBar add={user_rol(usersR) === rol_I_ ? false : true} navigation={navigation} label={drawerLabel.KullaniciProjeEkle} addClick={() => {
       setKullanici("")
       setProje("")
       setmodalEditMode(false)
       setmodalAddData(true)
     }} />
 
-    <View style={{ ...style_.viewParent }}>
+    <View style={style_.containerBody}>
 
+      <View style={style_.containerTop}>
 
-      <InputBoxSearch
-        searchParamA={"Proje Ara"}
-        searchValue={search} searchFunc={(text) => {
-          const { data_, text_ } = searchStateMulti(text, columns.kullanici_name,columns.santiye_ad, projeTarget)
-          setFilteredDataSource(data_)
-          setSearch(text_)
-        }}
-        sc={false}
-        img={imagesearch()} />
+        <InputBoxSearch
+          searchParamA={"Proje Ara"}
+          searchValue={search} searchFunc={(text) => {
+            const { data_, text_ } = searchStateMulti(text, columns.kullanici_name, columns.santiye_ad, projeTarget)
+            setFilteredDataSource(data_)
+            setSearch(text_)
+          }}
+          sc={false}
+          img={imagesearch()} />
+      </View>
 
-      {!loading_ && filteredDataSource.length === 0 && !refreshing && <DataNull />}
+      <View style={style_.containerFlat}>
 
-      {
-        filteredDataSource && <FlatList
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={onRefresh}
+        {!loading_ && filteredDataSource.length === 0 && !refreshing && <DataNull />}
+
+        {
+          filteredDataSource && <FlatList
+            refreshControl={
+              <RefreshControl
+                refreshing={refreshing}
+                onRefresh={onRefresh}
+              />
+            }
+            data={filteredDataSource}
+            style={{ flex: 1, width: '100%' }}
+            renderItem={({ item }) => {
+              return <>
+                <LCard key={item.id}>
+
+                  <LabelDetails imageStatus={user_rol(usersR) === rol_I_ ? false : true} mb={compBorder.mrgBottomComplete} label1={"#" + (item.id)} onClick={() => {
+                    setDinamikData(item)
+                    setmodalyesnoupdatedel(true)
+                  }}></LabelDetails>
+
+                  <View style={{ width: '100%' }}>
+                    <LabelNormalTwo lWd='30%' label1={"Kullanıcı Adı"} label2={item[columns.kullanici_name]} colors__={colors_.color_theme}></LabelNormalTwo>
+                    <LabelNormalTwo lWd='30%' label1={"Proje Adı"} label2={item[columns.santiye_ad]} colors__={colors_.color_theme}></LabelNormalTwo>
+                  </View>
+
+                </LCard>
+              </>
+            }}
+            keyExtractor={item => item.id}
+            ListHeaderComponent={() => <></>}
+            ListFooterComponent={() => <></>}
           />
         }
-          data={filteredDataSource}
-          style={{ width: '100%', marginBottom: 40 }}
-          renderItem={({ item }) => {
-            return <>
-              <LCard key={item.id}>
-
-                <LabelDetails mb={compBorder.mrgBottomComplete} label1={"#" + (item.id)} onClick={() => {
-                  setDinamikData(item)
-                  setmodalyesnoupdatedel(true)
-                }}></LabelDetails>
-
-                <View style={{ width: '100%' }}>
-                  <LabelNormalTwo label1={"Kullanıcı Adı"} label2={item[columns.kullanici_name]} colors__={colors_.color_theme}></LabelNormalTwo>
-                  <LabelNormalTwo label1={"Proje Adı"} label2={item[columns.santiye_ad]} colors__={colors_.color_theme}></LabelNormalTwo>
-                </View>
-
-              </LCard>
-            </>
-          }}
-          keyExtractor={item => item.id}
-          ListHeaderComponent={() => <></>}
-          ListFooterComponent={() => <></>}
-        />
-      }
-
+      </View>
 
     </View>
 
-{loading_ && < Prp txt={lang_.loading} />}
+    {loading_ && < Prp txt={lang_.loading} />}
 
     <Modal
       transparent={true}
       animationType="slide"
       visible={modalAddData}
       onRequestClose={() => { }}>
-      <View style={{ ...style_.viewContainer, height: Platform.OS === 'ios' ? Dimensions.get('window').height - 80 : '100%', top: Platform.OS === 'ios' ? 50 : 0 }}>
+      <SafeAreaView style={style_.viewContainer}>
 
         <LActionBarDetails
           editMode={modalEditMode}
@@ -218,7 +220,7 @@ const App = ({ navigation }) => {
           }}
           label={modalEditMode ? "Proje Düzenle" : "Proje Ekle"} />
 
-        <View style={{ ...style_.viewParentModal }}>
+        <View style={style_.viewParentModal}>
 
           <LabelNormal label1={"Kullanıcı Seçiniz"} fontsize={lblSize.labelSizeSmX} op={compOpacity.opac} mb={compBorder.mrgBottomComplete}></LabelNormal>
 
@@ -239,14 +241,14 @@ const App = ({ navigation }) => {
           <View style={{ width: '100%', justifyContent: 'center', alignItems: 'center', marginBottom: 50, top: 10 }}>
             <View style={{ width: '95%', justifyContent: 'center', alignItems: 'center' }}>
               <BtnOne h={40} label={modalEditMode ? "Proje Düzenle" : "Proje Ekle"} onClick={() => {
-                projeAdd(modalEditMode,kullanici,proje)
+                projeAdd(modalEditMode, kullanici, proje)
               }}></BtnOne>
             </View>
           </View>
 
         </View>
 
-      </View>
+      </SafeAreaView>
 
       <ModalAlert loading={modalalert} label1={modalalertmsg} btnOk={() => { setmodalalert(false) }}></ModalAlert>
 
@@ -282,17 +284,7 @@ const App = ({ navigation }) => {
       }}></ModalYesNo>
 
 
-  </View>
+  </SafeAreaView>
 }
 
-const style_ = StyleSheet.create({
-  viewParent: {
-    width: '100%', height: '100%', justifyContent: 'flex-start', alignItems: 'center', padding: 10
-  },
-  viewParentModal: { backgroundColor: colors_.color_white, alignContent: 'center', alignItems: 'center', padding: 10, width: '100%', height: '100%' },
-  viewContainer: {
-    width: '100%', height: '100%', justifyContent: 'flex-start', alignItems: 'center'
-  },
-  viewContainerModal: { backgroundColor: colors_.color_white, alignContent: 'center', alignItems: 'center', width: '100%', height: '100%' }
-})
 export default App;

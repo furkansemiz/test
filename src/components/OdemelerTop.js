@@ -1,9 +1,9 @@
 import React from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { colors_ } from '../staticData/ColorStyle';
 import { lblSize } from '../staticData/SizeStyle';
 
-const App = ({ a_, b_, c_, d_, ca_, cb_, cc_, cd_ }) => {
+const App = ({ dataSize, e_, a_, b_, c_, d_, ce_, ca_, cb_, cc_, cd_ }) => {
 
   const styleLabel = StyleSheet.create({
     fontSize: lblSize.labelSizeSm,
@@ -12,28 +12,26 @@ const App = ({ a_, b_, c_, d_, ca_, cb_, cc_, cd_ }) => {
   })
 
   const styleTouch = StyleSheet.create({
-    height: 30,
     justifyContent: 'space-between'
   })
 
-  return <View style={{ width: '95%', justifyContent: 'space-between', alignItems: 'center', flexDirection: 'row' }}>
-    <TouchableOpacity style={{ ...styleTouch }} onPress={() => { ca_() }}>
-      <Text style={{ ...styleLabel }}>{"Bekleyen"}</Text>
-      {a_ && <View style={{ marginTop: 5, borderWidth: 0.5, borderColor: colors_.color_theme }}></View>}
-    </TouchableOpacity>
-    <TouchableOpacity style={{ ...styleTouch }} onPress={() => { cb_() }}>
-      <Text style={{ ...styleLabel }}>{"Onaylanan"}</Text>
-      {b_ && <View style={{ borderWidth: 0.5, borderColor: colors_.color_theme }}></View>}
-    </TouchableOpacity>
-    <TouchableOpacity style={{ ...styleTouch }} onPress={() => { cc_() }}>
-      <Text style={{ ...styleLabel }}>{"Reddedilen"}</Text>
-      {c_ && <View style={{ borderWidth: 0.5, borderColor: colors_.color_theme }}></View>}
-    </TouchableOpacity>
-    <TouchableOpacity style={{ ...styleTouch }} onPress={() => { cd_() }}>
-      <Text style={{ ...styleLabel }}>{"Tamamlanan"}</Text>
-      {d_ && <View style={{ borderWidth: 0.5, borderColor: colors_.color_theme }}></View>}
-    </TouchableOpacity>
+  function touchFunction(title, styleTouch, ce_, styleLabel, e_, dataSize) {
+    return <TouchableOpacity style={{ ...styleTouch,height:25 }} onPress={() => { ce_(); }}>
+      <Text style={{ ...styleLabel }}>{title}{e_ && " (" + dataSize + ")"}</Text>
+      {e_ && <View style={{borderWidth: 0.5, borderColor: colors_.color_theme }}></View>}
+    </TouchableOpacity>;
+  }
+
+  return <View style={{ marginBottom: 10,  width: '100%', justifyContent: 'space-between', alignItems: 'center', flexDirection: 'row' }}>
+    <ScrollView horizontal nestedScrollEnabled={true} scrollIndicatorInsets={{ right: 1 }} style={{ width: '100%'}}>
+      {touchFunction("Onay Bekleyen ", styleTouch, ce_, styleLabel, e_, dataSize)}
+      {touchFunction("Bekleyen", styleTouch, ca_, { ...styleLabel, marginLeft: 10 }, a_, dataSize)}
+      {touchFunction("Onaylanan ", styleTouch, cb_, { ...styleLabel, marginLeft: 10 }, b_, dataSize)}
+      {touchFunction("Reddedilen ", styleTouch, cc_, { ...styleLabel, marginLeft: 10 }, c_, dataSize)}
+      {touchFunction("Tamamlanan ", styleTouch, cd_, { ...styleLabel, marginLeft: 10 }, d_, dataSize)}
+    </ScrollView>
   </View>
 }
 
 export default App;
+

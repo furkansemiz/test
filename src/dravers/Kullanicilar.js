@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, StyleSheet, FlatList, Modal, Dimensions, ScrollView, Platform, RefreshControl } from 'react-native';
+import { View, StyleSheet, FlatList, Modal, Dimensions, ScrollView, Platform, RefreshControl, SafeAreaView } from 'react-native';
 import LActionBar from "../components/LActionBar";
 import LActionBarDetails from "../components/LActionBarDetails";
 
@@ -27,7 +27,8 @@ import { getKullaniciAll, setDellGlobal, setKullaniciAdd } from '../config/ApiHe
 import { columns } from '../config/ApiTablesCol';
 import { urls } from '../config/ApiUrl';
 import { compBorder, compOpacity, lblSize } from '../staticData/SizeStyle';
-import { searchStateMulti, strParser, user_token } from '../staticData/StaticVariableMethod';
+import { rol_I_, searchStateMulti, strParser, user_rol, user_token } from '../staticData/StaticVariableMethod';
+import { style_ } from '../staticData/Style';
 
 const App = ({ navigation }) => {
 
@@ -78,11 +79,8 @@ const App = ({ navigation }) => {
 
     const resp = await getKullaniciAll()
 
-    setFilteredDataSource(() => {
-      return []
-    })
+    setFilteredDataSource(() => { return [] })
 
-    console.log("resp : ", resp);
     setLoading(false)
     setKullanicilar(resp[0])
     setFilteredDataSource(resp[0])
@@ -92,16 +90,16 @@ const App = ({ navigation }) => {
   }
 
   async function kullaniciAdd(kullaniciName_, kullaniciEmail, kullaniciPass, kullaniciRole, edit) {
-    
-    
+
+
     if (kullaniciName_ === "" || kullaniciEmail === "" || kullaniciRole === "") {
- 
+
       setmodalalertmsg("Formda boş değer olamaz.")
       setmodalalert(true)
       return
     }
     setmodalAddData(false)
-    
+
     setLoading(true)
 
     const resp = await setKullaniciAdd(usersToken, user_token(usersR), kullaniciName_, kullaniciEmail, kullaniciPass, kullaniciRole, !edit ? urls.kullanici_ekle : urls.kullanici_duzenle + dinamikData[columns.id])
@@ -136,65 +134,69 @@ const App = ({ navigation }) => {
     setRefreshing(true);
     setTimeout(() => {
       getKullanicilarAll_()
-    }, 2000);
+    }, 1000);
   };
 
-  return <View style={{ ...style_.viewContainer }}>
+  return <SafeAreaView style={style_.viewContainer }>
 
-    <LActionBar navigation={navigation} label={drawerLabel.Kullanicilar} addClick={() => {
+    <LActionBar add={user_rol(usersR) === rol_I_ ? false : true} navigation={navigation} label={drawerLabel.Kullanicilar} addClick={() => {
       setmodalEditMode(false)
       setmodalAddData(true)
     }} />
 
-    <View style={{ ...style_.viewParent }}>
+    <View style={style_.containerBody}>
 
+      <View style={style_.containerTop}>
 
-      <InputBoxSearch
-        searchParamA={"Kullanıcı Ara"}
-        searchValue={search} searchFunc={(text) => {
-          const { data_, text_ } = searchStateMulti(text, columns.kullanici_name, columns.kullanici_email, kullanicilar)
-          setFilteredDataSource(data_)
-          setSearch(text_)
-        }}
-        sc={false}
-        img={imagesearch()} />
-
-      {!loading_ && filteredDataSource.length === 0 && !refreshing && <DataNull />}
-
-      {
-        filteredDataSource.length > 0 && <FlatList
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={onRefresh}
-            />
-          }
-          data={filteredDataSource}
-          style={{ width: '100%', marginBottom: 50 }}
-          renderItem={({ item, index }) => {
-            return <>
-              <LCard key={item.id}>
-
-                <LabelDetailsImg img={imagekullanici()} label1={"Kullanıcı Bilgileri"} onClick={() => {
-                  setDinamikData(item)
-                  setmodalyesnoupdatedel(true)
-                }}></LabelDetailsImg>
-
-                <View style={{ width: Dimensions.get('window').width - 40 }}>
-                  <LabelNormalTwo label1={"Ad Soyad"} label2={strParser(item[columns.kullanici_name], 30)} colors__={colors_.color_theme}></LabelNormalTwo>
-                  <LabelNormalTwo label1={"E-mail"} label2={strParser(item[columns.kullanici_email], 30)} colors__={colors_.color_theme}></LabelNormalTwo>
-                  <LabelNormalTwo label1={"Rolü"} label2={strParser(item[columns.kullanici_rol], 30)} colors__={colors_.color_theme}></LabelNormalTwo>
-                </View>
-
-              </LCard>
-            </>
+        <InputBoxSearch
+          searchParamA={"Kullanıcı Ara"}
+          searchValue={search} searchFunc={(text) => {
+            const { data_, text_ } = searchStateMulti(text, columns.kullanici_name, columns.kullanici_email, kullanicilar)
+            setFilteredDataSource(data_)
+            setSearch(text_)
           }}
-          keyExtractor={item => item.id}
-          ListHeaderComponent={() => <></>}
-          ListFooterComponent={() => <></>}
-        />
-      }
+          sc={false}
+          img={imagesearch()} />
+      </View>
 
+      <View style={style_.containerFlat}>
+
+        {!loading_ && filteredDataSource.length === 0 && !refreshing && <DataNull />}
+
+        {
+          filteredDataSource.length > 0 && <FlatList
+            refreshControl={
+              <RefreshControl
+                refreshing={refreshing}
+                onRefresh={onRefresh}
+              />
+            }
+            data={filteredDataSource}
+            style={{ flex: 1, width: '100%' }}
+            renderItem={({ item, index }) => {
+              return <>
+                <LCard key={item.id}>
+
+                  <LabelDetailsImg imageStatus={user_rol(usersR) === rol_I_ ? false : true} img={imagekullanici()} label1={"Kullanıcı Bilgileri"} onClick={() => {
+                    setDinamikData(item)
+                    setmodalyesnoupdatedel(true)
+                  }}></LabelDetailsImg>
+
+                  <View style={{ width: Dimensions.get('window').width - 40 }}>
+                    <LabelNormalTwo lWd='25%' label1={"Ad Soyad"} label2={item[columns.kullanici_name]} colors__={colors_.color_theme}></LabelNormalTwo>
+                    <LabelNormalTwo lWd='25%' label1={"E-mail"} label2={item[columns.kullanici_email]} colors__={colors_.color_theme}></LabelNormalTwo>
+                    <LabelNormalTwo lWd='25%' label1={"Rolü"} label2={item[columns.kullanici_rol]} colors__={colors_.color_theme}></LabelNormalTwo>
+                  </View>
+
+                </LCard>
+              </>
+            }}
+            keyExtractor={item => item.id}
+            ListHeaderComponent={() => <></>}
+            ListFooterComponent={() => <></>}
+          />
+        }
+      </View>
 
     </View>
 
@@ -205,7 +207,7 @@ const App = ({ navigation }) => {
       animationType="slide"
       visible={modalAddData}
       onRequestClose={() => { }}>
-      <View style={{ ...style_.viewContainer, height: Platform.OS === 'ios' ? Dimensions.get('window').height - 80 : '100%', top: Platform.OS === 'ios' ? 50 : 0 }}>
+      <SafeAreaView style={style_.viewContainer}>
 
         <LActionBarDetails
           editMode={modalEditMode}
@@ -222,7 +224,7 @@ const App = ({ navigation }) => {
           }}
           label={modalEditMode ? "Kullanıcıyı Düzenle" : "Kullanıcı Ekle"} />
 
-        <View style={{ ...style_.viewParentModal }}>
+        <View style={style_.viewParentModal }>
 
           <ScrollView nestedScrollEnabled={true} scrollIndicatorInsets={{ right: 1 }} style={{ width: '100%', marginBottom: 50 }}>
 
@@ -250,7 +252,7 @@ const App = ({ navigation }) => {
 
         </View>
 
-      </View>
+      </SafeAreaView>
 
       <ModalAlert loading={modalalert} label1={modalalertmsg} btnOk={() => { setmodalalert(false) }}></ModalAlert>
 
@@ -286,17 +288,7 @@ const App = ({ navigation }) => {
       }}></ModalYesNo>
 
 
-  </View>
+  </SafeAreaView>
 }
 
-const style_ = StyleSheet.create({
-  viewParent: {
-    width: '100%', height: '100%', justifyContent: 'flex-start', alignItems: 'center', padding: 10
-  },
-  viewParentModal: { backgroundColor: colors_.color_white, alignContent: 'center', alignItems: 'center', padding: 10, width: '100%', height: '100%' },
-  viewContainer: {
-    width: '100%', height: '100%', justifyContent: 'flex-start', alignItems: 'center'
-  },
-  viewContainerModal: { backgroundColor: colors_.color_white, alignContent: 'center', alignItems: 'center', width: '100%', height: '100%' }
-})
 export default App;

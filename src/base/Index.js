@@ -10,13 +10,14 @@ import Dravers from "../dravers/Index";
 import { colors_ } from '../staticData/ColorStyle';
 import { getObjectToArray2, getToken, setFilePostTest } from '../config/ApiHelper';
 import Login from "../dravers/Login";
+import Register from "../dravers/Register";
 import PushNotification from "react-native-push-notification";
 import { TextInputMask } from 'react-native-masked-text'
 import DocumentPicker, { types } from 'react-native-document-picker'
 
 import { launchCamera } from 'react-native-image-picker';
 
-import { View, Image, AppState, Modal, StyleSheet, Button, Text, FlatList, ScrollView, Dimensions, Platform, TouchableOpacity, SafeAreaView } from 'react-native';
+import { View, Image, AppState, Modal, StyleSheet, Button, Text, FlatList, ScrollView, Dimensions, Platform, TouchableOpacity, SafeAreaView, BackHandler } from 'react-native';
 import LActionBarDetails from "../components/LActionBarDetails";
 import ModalSelectFiles from "../components/ModalSelectFiles";
 
@@ -41,6 +42,8 @@ import moment from 'moment';
 import { getFieldId, getFieldName, getObjectToArray, getmasrafMerDepAll, setOdeme } from '../config/ApiHelper';
 import { linkPrefix, urls } from '../config/ApiUrl';
 import messaging from '@react-native-firebase/messaging';
+import { NavigationContainer } from '@react-navigation/native';
+import { style_ } from '../staticData/Style';
 
 const Stack = createStackNavigator()
 
@@ -50,7 +53,6 @@ function App({ navigation }) {
     const { pageOdemeR } = useSelector(state => state.pageOdemeR);
     const { usersToken } = useSelector(state => state.usersToken);
     const [loadingSplash, setLoadingSplash] = useState(false)
-    const [loginLoading, setLoginLoading] = useState(false)
     const [loadingText, setLoadingText] = useState(lang_.loading)
     const [_token, setToken] = useState(null)
     const [_tokenFirebase, setTokenFirebase] = useState(null)
@@ -64,63 +66,39 @@ function App({ navigation }) {
 
     async function getToken_() {
         const result = await getToken()
-        console.log("web token : ", result);
+
+
         setToken(result)
 
-        messaging().getToken().then((token) => {
-            console.log("token : ", token);
-            
-            setTokenFirebase(token)
+        console.log("Token WebApi : ", result);
 
+        messaging().getToken().then((token) => {
+            console.log("Token Firebase : ", token)
+            setTokenFirebase(token)
         })
 
         messaging().onMessage(remoteMessage => {
-
-
-            console.log('bildirim alındı... ')
-
-            console.log(remoteMessage);
-
+            PushNotification.localNotification({
+                channelId: "fcm_fallback_notification_channel",
+                title: remoteMessage.notification.title,
+                message: remoteMessage.notification.body,
+            });
         })
-
-        // PushNotification.configure({
-
-        //     onRegister: function (token) {
-        //         console.log("token Firebase...", token);
-        //         setTokenFirebase(token.token)
-        //     },
-
-        //     onNotification: function (notification) {
-        //         PushNotification.localNotification({
-        //             channelId: "fcm_fallback_notification_channel",
-        //             title: notification.title,
-        //             message: notification.message,
-        //         });
-        //     },
-
-        //     permissions: {
-        //         alert: true,
-        //         badge: true,
-        //         sound: true,
-        //     },
-
-        //     popInitialNotification: true,
-
-        //     requestPermissions: true,
-        // })
 
         dispatch(ActionsReducer_.set_token(result))
         setTimeout(() => {
             setLoadingSplash(false)
         }, 2000)
-    }
 
+    }
 
     useEffect(() => {
 
-        splashCreate()
+        const backAction = () => { return true }
 
-        usersR.length === 0 && setLoginLoading(true)
+        const backHandler = BackHandler.addEventListener('hardwareBackPress', backAction);
+
+        splashCreate()
 
         const handleAppStateChange = (nextAppState) => {
             if (nextAppState === 'active') {
@@ -131,12 +109,13 @@ function App({ navigation }) {
             }
         };
 
-        return () => { AppState.removeEventListener('change', handleAppStateChange); };
+        return () => {
+            backHandler.remove()
+            AppState.removeEventListener('change', handleAppStateChange);
+        };
+
     }, [navigation])
 
-    useEffect(() => {
-        usersR.length === 0 && setLoginLoading(true)
-    }, [usersR])
 
     useEffect(() => {
         if (pageOdemeR.length > 0) {
@@ -186,7 +165,7 @@ function App({ navigation }) {
     const handleConfirm = (date) => {
         dinamikdataregister(itemId, moment(date).format("DD-MM-YYYY"), "cek_vade")
         hideDatePicker();
-    };
+    }
 
     async function getmasrafMerDepAll_() {
 
@@ -197,6 +176,7 @@ function App({ navigation }) {
         setMasrafDep(resp[1])
         setProjeler(resp[2])
         setLoading(false)
+
     }
 
     function formDel(sef = "") {
@@ -281,7 +261,6 @@ function App({ navigation }) {
 
             setmodalAddData(false)
 
-            console.log("resp['record'].length : ", resp['record'].length);
             if (Number(resp['sonuc']) === 0 || resp['record'].length === 0) {
                 setLoading(false)
                 setmodalalertmsg(resp['msg'])
@@ -348,7 +327,7 @@ function App({ navigation }) {
         </>
     }
 
-    async function permission() {
+    async function permissionAndroid() {
 
         const statuses = await requestMultiple([PERMISSIONS.ANDROID.CAMERA])
 
@@ -363,18 +342,38 @@ function App({ navigation }) {
                     fileName: image.assets[0]['fileName'],
                     fileType: image.assets[0]['type']
                 })
-
                 setfilesPath(data)
                 filesizeadd(filesPath.length)
-
             }
 
         } else {
             alert('Kamera izni vermelisiniz...')
         }
-
     }
 
+    async function permissionIos() {
+
+        const statuses = await requestMultiple([PERMISSIONS.IOS.CAMERA])
+
+        if (statuses[PERMISSIONS.IOS.CAMERA] === RESULTS.GRANTED) {
+
+            const image = await launchCamera({})
+
+            if (!image.didCancel) {
+                const data = filesPath
+                data.push({
+                    fileDest: image.assets[0]['uri'],
+                    fileName: image.assets[0]['fileName'],
+                    fileType: image.assets[0]['type']
+                })
+                setfilesPath(data)
+                filesizeadd(filesPath.length)
+            }
+
+        } else {
+            alert('Kamera izni vermelisiniz...')
+        }
+    }
 
     function filesizeadd(params) {
         console.log("params :", params);
@@ -384,42 +383,51 @@ function App({ navigation }) {
     const handleDocumentSelection = useCallback(async () => {
         try {
 
-            const response = await DocumentPicker.pick({
-                presentationStyle: 'fullScreen',
-                type: [types.allFiles],
-                allowMultiSelection: true,
-                copyTo: 'documentDirectory',
-                copyToCacheDirectory: false
-            })
+            const statuses = await requestMultiple([PERMISSIONS.ANDROID.READ_EXTERNAL_STORAGE])
 
-            const data = []
+            if (statuses[PERMISSIONS.ANDROID.READ_EXTERNAL_STORAGE] === RESULTS.GRANTED) { getfileselect() }
 
-            response.map((item) => {
-
-                let varmi = false
-
-                data.find((item_) => {
-                    if (item_.fileName === item.name) {
-                        varmi = true
-                    }
-                })
-
-                if (!varmi) {
-                    data.push({
-                        fileDest: item['fileCopyUri'],
-                        fileName: item['name'],
-                        fileType: item['type']
-                    })
-                }
-            })
-
-            setfilesPath(data)
-            filesizeadd(data.length)
 
         } catch (err) {
             console.warn(err);
         }
     }, []);
+
+    async function getfileselect() {
+        const response = await DocumentPicker.pick({
+            presentationStyle: 'fullScreen',
+            type: [types.allFiles],
+            allowMultiSelection: true,
+            copyTo: 'documentDirectory',
+            copyToCacheDirectory: false
+        })
+
+        console.log("response : ", response);
+        const data = []
+
+        response.map((item) => {
+
+            let varmi = false
+
+            data.find((item_) => {
+                if (item_.fileName === item.name) {
+                    varmi = true
+                }
+            })
+
+            if (!varmi) {
+                data.push({
+                    fileDest: item['fileCopyUri'],
+                    fileName: item['name'],
+                    fileType: item['type']
+                })
+                console.log("data : ", data);
+            }
+        })
+
+        setfilesPath(data)
+        filesizeadd(data.length)
+    }
 
     useEffect(() => {
         const newdata = getObjectToArray2(masrafMer, columns.masraf_adi, dinamikMasrafDep)
@@ -429,15 +437,8 @@ function App({ navigation }) {
     }, [dinamikMasrafDep])
 
     return <>
-        <View style={{ width: '100%', height: '100%' }}>
-
-            {
-                !loadingSplash && _token && usersR.length > 0 && pageOdemeR.length === 0 && < Stack.Navigator screenOptions={{ headerShown: false, cardStyleInterpolator: CardStyleInterpolators.forHorizontalIOS }}>
-                    <Stack.Screen name="Dravers" options={{ headerStyle: {} }} component={Dravers} />
-                </Stack.Navigator>
-            }
-
-            {pageOdemeR.length === 0 && <Modal
+        {
+            loadingSplash ? <Modal
                 transparent={true}
                 animationType="fade"
                 visible={loadingSplash}
@@ -445,334 +446,306 @@ function App({ navigation }) {
                 <View style={{ backgroundColor: colors_.color_white, justifyContent: 'center', alignContent: 'center', alignItems: 'center', width: '100%', height: '100%' }}>
                     <Image style={{ backgroundColor: colors_.color_transparent, width: 250, height: 200, resizeMode: 'cover' }} source={require('../images/logo.png')} />
                 </View>
-            </Modal>}
+            </Modal>
+                : (
+                    <>
+                        {_token && usersR.length > 0 && pageOdemeR.length === 0 && _tokenFirebase && <Dravers />}
 
-            {!loadingSplash && _token && usersR.length === 0 && pageOdemeR.length === 0 && <Login loading={loginLoading} token={_token} tokenFirebase={_tokenFirebase} />}
+                        {_token && usersR.length === 0 && pageOdemeR.length === 0 && _tokenFirebase && <Stack.Navigator initialRouteName='Login' screenOptions={{ headerShown: false, cardStyleInterpolator: CardStyleInterpolators.forHorizontalIOS }}>
+                            <Stack.Screen name="Login" options={{ headerStyle: {} }} component={Login} initialParams={{ tokenFirebase: _tokenFirebase, token: _token }} />
+                            {/* <Stack.Screen name="Register" options={{ headerStyle: {} }} component={Register} initialParams={{ tokenFirebase: _tokenFirebase, token: _token }} /> */}
+                        </Stack.Navigator>}
 
-            {!loadingSplash && _token && usersR.length > 0 && pageOdemeR.length > 0 && <SafeAreaView style={{ ...style_.viewContainer }}>
+                        {_token && usersR.length > 0 && pageOdemeR.length > 0 && _tokenFirebase && <SafeAreaView style={style_.viewContainer}>
 
-                <LActionBarDetails fw='bold' navigation={() => {
+                            <LActionBarDetails fw='bold' navigation={() => {
 
-                    setfilesPath([])
-                    setFilesDelete([])
-                    setFilesSize(0)
+                                setfilesPath([])
+                                setFilesDelete([])
+                                setFilesSize(0)
 
-                    setTimeout(() => {
-                        dispatch(ActionsReducer_.set_odeme_clear())
-                    }, 100)
+                                setTimeout(() => {
+                                    dispatch(ActionsReducer_.set_odeme_clear())
+                                }, 100)
 
-                }} label={"Ödeme Ekle"} />
+                            }} label={"Ödeme Ekle"} />
 
-                <View style={{ ...style_.viewParent }}>
+                            <View style={style_.viewParent }>
 
-                    <ScrollView nestedScrollEnabled={true} scrollIndicatorInsets={{ right: 1 }} style={{ width: '100%', marginBottom: 50 }}>
+                                <ScrollView nestedScrollEnabled={true} scrollIndicatorInsets={{ right: 1 }} style={{ width: '100%', marginBottom: 50 }}>
 
-                        <View style={{ ...style_.viewContainer }}>
+                                    <View style={style_.viewContainer }>
 
-                            <LabelNormal label1={"Genel Bilgiler"} fw='normal' fontsize={lblSize.labelSizeSmX} op={compOpacity.opac} mb={compBorder.mrgBottomComplete}></LabelNormal>
+                                        <LabelNormal label1={"Genel Bilgiler"} fw='normal' fontsize={lblSize.labelSizeSmX} op={compOpacity.opac} mb={compBorder.mrgBottomComplete}></LabelNormal>
 
-                            <LabelNormal label1={"Dosya Yükle"} fontsize={lblSize.labelSizeSmX} op={compOpacity.opac}></LabelNormal>
+                                        <LabelNormal label1={"Dosya Yükle"} fontsize={lblSize.labelSizeSmX} op={compOpacity.opac}></LabelNormal>
 
-                            <View style={{ marginBottom: 20, top: 10, width: '100%', alignItems: 'center', justifyContent: 'space-between', flexDirection: 'row', paddingLeft: 15, paddingRight: 10, height: 40, borderWidth: 1, borderRadius: 5, borderColor: colors_.color_silver_bold, opacity: 1 }}>
+                                        <View style={{ marginBottom: 20, top: 10, width: '100%', alignItems: 'center', justifyContent: 'space-between', flexDirection: 'row', paddingLeft: 15, paddingRight: 10, height: 40, borderWidth: 1, borderRadius: 5, borderColor: colors_.color_silver_bold, opacity: 1 }}>
 
-                                <TouchableOpacity style={{ borderColor: colors_.color_silver_bold, opacity: 1, borderRightWidth: 1, borderRightColor: 'black', height: '100%', width: Dimensions.get('window').width - 120, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start' }}>
-                                    <Text >{filesSize} Dosya Seçildi</Text>
-                                </TouchableOpacity>
+                                            <TouchableOpacity style={{ borderColor: colors_.color_silver_bold, opacity: 1, borderRightWidth: 1, borderRightColor: 'black', height: '100%', width: Dimensions.get('window').width - 120, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start' }}>
+                                                <Text >{filesSize} Dosya Seçildi</Text>
+                                            </TouchableOpacity>
 
-                                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', width: 80 }}>
-                                    <TouchableOpacity style={{ width: 40, justifyContent: 'center', alignItems: 'center' }} onPress={() => {
-                                        if (filesPath.length > 0) {
+                                            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', width: 80 }}>
+                                                <TouchableOpacity style={{ width: 40, justifyContent: 'center', alignItems: 'center' }} onPress={() => {
+                                                    if (filesPath.length > 0) {
 
-                                            const data = filesPath
+                                                        const data = filesPath
 
-                                            setfilesPath((prevs) => {
-                                                const newdata = prevs.filter((item) => {
-                                                    data.push(item)
-                                                    return item
-                                                })
-                                                setFilesDelete(() => { return data })
-                                                return newdata
-                                            })
-
-                                            setfilesPath(() => { return [] })
-
-                                            filesizeadd(0)
-
-                                        }
-                                    }}>
-                                        {imagedel()}
-                                    </TouchableOpacity>
-                                    <TouchableOpacity style={{ width: 40, justifyContent: 'center', alignItems: 'center' }} onPress={() => { setmodalyesnoupdatedel(true) }}>
-                                        {imageupload()}
-                                    </TouchableOpacity>
-                                </View>
-
-                            </View>
-
-
-                            <LabelNormal label1={"Evrak Türü"} fontsize={lblSize.labelSizeSmX} op={compOpacity.opac}></LabelNormal>
-
-                            <InputBoxNormal ds={true} label={"Ödeme Talep Formu"} inputOct={(val) => { }} inputvalue={""}></InputBoxNormal>
-
-                            <LabelNormal label1={"Proje Adı"} fontsize={lblSize.labelSizeSmX} op={compOpacity.opac} mb={5}></LabelNormal>
-
-                            <DropdownP dataDefauld={"Proje Adı Seçiniz"} mb={compBorder.mrgBottomComplete} data={getObjectToArray(projeler, columns.santiye_ad)} onChange={(index, val) => {
-                                const prId = getFieldId(projeler, val, columns.santiye_ad)
-                                setProjeId(prId)
-                                setProjeKodu(getFieldName(projeler, prId, columns.proje_kodu))
-                            }} />
-
-                            <LabelNormal label1={"Proje Kodu"} fontsize={lblSize.labelSizeSmX} op={compOpacity.opac} ></LabelNormal>
-
-                            <InputBoxNormal ds={true} label={projeKodu === "" ? "Proje Kodu" : projeKodu} inputOct={(val) => { }} inputvalue={""}></InputBoxNormal>
-
-                            <LabelNormal label1={"Talep Tarihi"} fontsize={lblSize.labelSizeSmX} op={compOpacity.opac}></LabelNormal>
-
-                            <InputBoxNormal ds={true} label={moment(new Date()).format("DD-MM-YYYY")} inputOct={(val) => { }} inputvalue={""}></InputBoxNormal>
-
-                            <InputBoxNormal ds={true} label={user_name(usersR)} inputOct={(val) => { }} inputvalue={""}></InputBoxNormal>
-
-                            <InputBoxNormal label={"Şantiye Şefi"} inputOct={(val) => { setSantiyeSef(val) }} inputvalue={santiyeSef}></InputBoxNormal>
-
-                            <LabelNormal label1={"Talep Oluşturan"} fontsize={lblSize.labelSizeSmX} op={compOpacity.opac}></LabelNormal>
-
-                            {checkreturn()}
-
-                            <View style={{ width: '100%', marginBottom: 10, justifyContent: 'center', alignItems: 'center' }}>
-                                <BtnOne h={40} label={"Ödeme İşlemine Devam Et"} onClick={() => {
-                                    if (santiyeSef === "") {
-                                        setmodalalertmsg("Şef Adı Boş Olamaz.")
-                                        setmodalalertmsgLocal(true)
-                                        return
-                                    }
-                                    setmodalAddData(true)
-                                }}></BtnOne>
-                            </View>
-
-                        </View>
-                    </ScrollView>
-
-
-                </View>
-
-                {loading_ && < Prp txt={loadingText} />}
-
-                <Modal
-                    transparent={true}
-                    animationType="slide"
-                    visible={modalAddData}
-                    onRequestClose={() => { }}>
-
-                    <View style={{ ...style_.viewContainer }}>
-                        <View style={{ ...style_.viewContainer, height: Platform.OS === 'ios' ? Dimensions.get('window').height - 80 : '100%', top: Platform.OS === 'ios' ? 50 : 0 }}>
-
-                            <LActionBarDetails delClick={() => { }} fw='bold' navigation={() => { setmodalAddData(false) }} label={"Ödemeyi Tamamla"} />
-
-                            <View style={{ backgroundColor: colors_.color_white, alignContent: 'center', alignItems: 'center', padding: 10, width: '100%', height: '100%' }}>
-
-                                {
-                                    dinamikdata.length > 0 && <FlatList
-                                        data={dinamikdata}
-                                        style={{ width: '100%', marginBottom: 60 }}
-                                        renderItem={({ item }) => {
-                                            return <View key={item.id}>
-
-                                                <LabelDetails color_={colors_.color_theme} label1={"Ödeme " + (item.id + 1)} img={imagedel()} mb={10} onClick={() => {
-
-                                                    if (dinamikdata.length === 1) {
-                                                        formDel(santiyeSef)
-                                                        return
-                                                    }
-
-                                                    setdinamikdata((prevState) => {
-                                                        const newData = prevState.filter((items) => {
-                                                            if (item.id !== dinamikdata.length - 1) {
+                                                        setfilesPath((prevs) => {
+                                                            const newdata = prevs.filter((item) => {
+                                                                data.push(item)
                                                                 return item
-                                                            }
+                                                            })
+                                                            setFilesDelete(() => { return data })
+                                                            return newdata
                                                         })
-                                                        return newData
-                                                    })
 
-                                                }}></LabelDetails>
+                                                        setfilesPath(() => { return [] })
 
-                                                <LabelNormal label1={"Ödeme Türü"} fontsize={lblSize.labelSizeSmX} op={compOpacity.opac} ></LabelNormal>
+                                                        filesizeadd(0)
 
-                                                <DropdownP dataDefauld={"Ödeme Türü Seçiniz"} mb={compBorder.mrgBottomComplete} data={odemeType} onChange={(index, val) => {
-                                                    dinamikdataregister(item.id, val, "odeme_turu")
-                                                    if (val !== "cek") {
-                                                        dinamikdataregister(item.id, "", "cek_vade")
-                                                        dinamikdataregister(item.id, "", "cek_no")
                                                     }
-                                                }}></DropdownP>
+                                                }}>
+                                                    {imagedel()}
+                                                </TouchableOpacity>
+                                                <TouchableOpacity style={{ width: 40, justifyContent: 'center', alignItems: 'center' }} onPress={() => { setmodalyesnoupdatedel(true) }}>
+                                                    {imageupload()}
+                                                </TouchableOpacity>
+                                            </View>
 
-                                                <LabelNormal label1={"Masraf Departmanı"} fontsize={lblSize.labelSizeSmX} op={compOpacity.opac} ></LabelNormal>
+                                        </View>
 
-                                                <DropdownP dataDefauld={"Masraf Departmanı Seçiniz"} mb={compBorder.mrgBottomComplete} data={getObjectToArray(masrafDep, columns.departman_adi)} onChange={(index, val) => {
-                                                    const depId = getFieldId(masrafDep, val, columns.departman_adi)
-                                                    setdinamikMasrafDep(depId)
-                                                    dinamikdataregister(item.id, depId, "masraf_departmani")
-                                                }} />
 
-                                                <LabelNormal label1={"Masraf Merkezi"} fontsize={lblSize.labelSizeSmX} op={compOpacity.opac} ></LabelNormal>
+                                        <LabelNormal label1={"Evrak Türü"} fontsize={lblSize.labelSizeSmX} op={compOpacity.opac}></LabelNormal>
 
-                                                <DropdownP dataDefauld={"Masraf Merkezi Seçiniz"} mb={compBorder.mrgBottomComplete} data={masrafMerTemp} onChange={(index, val) => {
-                                                    const masId = getFieldId(masrafMer, val, columns.masraf_adi)
-                                                    // dinamikdataregister(item.id, getFieldId(masrafMer, masId, columns.id), "masraf_merkezi")
-                                                    dinamikdataregister(item.id, masId, "masraf_merkezi")
-                                                }} />
+                                        <InputBoxNormal ds={true} label={"Ödeme Talep Formu"} inputOct={(val) => { }} inputvalue={""}></InputBoxNormal>
 
-                                                <InputBoxNormal label={"Ödeme Yapılacak Şahıs Firma"} inputOct={(val) => { dinamikdataregister(item.id, val, "alici_unvan") }} inputvalue={dinamikdata[item.id]['alici_unvan']}></InputBoxNormal>
+                                        <LabelNormal label1={"Proje Adı"} fontsize={lblSize.labelSizeSmX} op={compOpacity.opac} mb={5}></LabelNormal>
 
-                                                <InputBoxNormal label={"Banka Adı"} inputOct={(val) => { dinamikdataregister(item.id, val, "banka_adi") }} inputvalue={dinamikdata[item.id]['banka_adi']}></InputBoxNormal>
+                                        <DropdownP dataDefauld={"Proje Adı Seçiniz"} mb={compBorder.mrgBottomComplete} data={getObjectToArray(projeler, columns.santiye_ad)} onChange={(index, val) => {
+                                            const prId = getFieldId(projeler, val, columns.santiye_ad)
+                                            setProjeId(prId)
+                                            setProjeKodu(getFieldName(projeler, prId, columns.proje_kodu))
+                                        }} />
 
-                                                <InputBoxNormal label={"IBAN"} inputOct={(val) => { dinamikdataregister(item.id, val, "alici_iban") }} inputvalue={dinamikdata[item.id]['alici_iban']}></InputBoxNormal>
+                                        <LabelNormal label1={"Proje Kodu"} fontsize={lblSize.labelSizeSmX} op={compOpacity.opac} ></LabelNormal>
 
-                                                <LabelNormal label1={"Tutar"} fontsize={lblSize.labelSizeSmX} op={compOpacity.opac} ></LabelNormal>
+                                        <InputBoxNormal ds={true} label={projeKodu === "" ? "Proje Kodu" : projeKodu} inputOct={(val) => { }} inputvalue={""}></InputBoxNormal>
 
-                                                <View style={{ width: '100%', height: 40, justifyContent: 'center', alignItems: 'center', borderRadius: 5, borderWidth: 0.5, borderColor: colors_.color_silver_bold }}>
-                                                    <TextInputMask style={{ left: 10, width: '100%' }}
-                                                        type={'money'}
+                                        <LabelNormal label1={"Talep Tarihi"} fontsize={lblSize.labelSizeSmX} op={compOpacity.opac}></LabelNormal>
 
-                                                        options={
-                                                            {
+                                        <InputBoxNormal ds={true} label={moment(new Date()).format("DD-MM-YYYY")} inputOct={(val) => { }} inputvalue={""}></InputBoxNormal>
 
-                                                                maskType: 'BRL',
-                                                                precision: 0,
-                                                                separator: ',',
-                                                                delimiter: '.',
-                                                                unit: '',
-                                                                withDDD: true,
-                                                                signPosition: 'beforePrefix',
-                                                                // suffixUnit:'TL'
-                                                                // the options for your mask if needed
+                                        <InputBoxNormal ds={true} label={user_name(usersR)} inputOct={(val) => { }} inputvalue={""}></InputBoxNormal>
+
+                                        <InputBoxNormal label={"Şantiye Şefi"} inputOct={(val) => { setSantiyeSef(val) }} inputvalue={santiyeSef}></InputBoxNormal>
+
+                                        <LabelNormal label1={"Talep Oluşturan"} fontsize={lblSize.labelSizeSmX} op={compOpacity.opac}></LabelNormal>
+
+                                        {checkreturn()}
+
+                                        <View style={{ width: '100%', marginBottom: 10, justifyContent: 'center', alignItems: 'center' }}>
+                                            <BtnOne h={40} label={"Ödeme İşlemine Devam Et"} onClick={() => {
+                                                if (santiyeSef === "") {
+                                                    setmodalalertmsg("Şef Adı Boş Olamaz.")
+                                                    setmodalalertmsgLocal(true)
+                                                    return
+                                                }
+                                                setmodalAddData(true)
+                                            }}></BtnOne>
+                                        </View>
+
+                                    </View>
+                                </ScrollView>
+
+                            </View>
+
+                            {loading_ && <Prp txt={loadingText} />}
+
+                            <Modal
+                                transparent={true}
+                                animationType="slide"
+                                visible={modalAddData}
+                                onRequestClose={() => { }}>
+
+                                <SafeAreaView style={style_.viewContainer }>
+
+                                    <LActionBarDetails delClick={() => { }} fw='bold' navigation={() => { setmodalAddData(false) }} label={"Ödemeyi Tamamla"} />
+
+                                    <View style={{ backgroundColor: colors_.color_white, alignContent: 'center', alignItems: 'center', padding: 10, width: '100%', height: '100%' }}>
+
+                                        {
+                                            dinamikdata.length > 0 && <FlatList
+                                                data={dinamikdata}
+                                                style={{ width: '100%', marginBottom: 60 }}
+                                                renderItem={({ item }) => {
+                                                    return <View key={item.id}>
+
+                                                        <LabelDetails color_={colors_.color_theme} label1={"Ödeme " + (item.id + 1)} img={imagedel()} mb={10} onClick={() => {
+
+                                                            if (dinamikdata.length === 1) {
+                                                                formDel(santiyeSef)
+                                                                return
                                                             }
+
+                                                            setdinamikdata((prevState) => {
+                                                                const newData = prevState.filter((items) => {
+                                                                    if (item.id !== dinamikdata.length - 1) {
+                                                                        return item
+                                                                    }
+                                                                })
+                                                                return newData
+                                                            })
+
+                                                        }}></LabelDetails>
+
+                                                        <LabelNormal label1={"Ödeme Türü"} fontsize={lblSize.labelSizeSmX} op={compOpacity.opac} ></LabelNormal>
+
+                                                        <DropdownP dataDefauld={"Ödeme Türü Seçiniz"} mb={compBorder.mrgBottomComplete} data={odemeType} onChange={(index, val) => {
+                                                            dinamikdataregister(item.id, val, "odeme_turu")
+                                                            if (val !== "cek") {
+                                                                dinamikdataregister(item.id, "", "cek_vade")
+                                                                dinamikdataregister(item.id, "", "cek_no")
+                                                            }
+                                                        }}></DropdownP>
+
+                                                        <LabelNormal label1={"Masraf Departmanı"} fontsize={lblSize.labelSizeSmX} op={compOpacity.opac} ></LabelNormal>
+
+                                                        <DropdownP dataDefauld={"Masraf Departmanı Seçiniz"} mb={compBorder.mrgBottomComplete} data={getObjectToArray(masrafDep, columns.departman_adi)} onChange={(index, val) => {
+                                                            const depId = getFieldId(masrafDep, val, columns.departman_adi)
+                                                            setdinamikMasrafDep(depId)
+                                                            dinamikdataregister(item.id, depId, "masraf_departmani")
+                                                        }} />
+
+                                                        <LabelNormal label1={"Masraf Merkezi"} fontsize={lblSize.labelSizeSmX} op={compOpacity.opac} ></LabelNormal>
+
+                                                        <DropdownP dataDefauld={"Masraf Merkezi Seçiniz"} mb={compBorder.mrgBottomComplete} data={masrafMerTemp} onChange={(index, val) => {
+                                                            const masId = getFieldId(masrafMer, val, columns.masraf_adi)
+                                                            // dinamikdataregister(item.id, getFieldId(masrafMer, masId, columns.id), "masraf_merkezi")
+                                                            dinamikdataregister(item.id, masId, "masraf_merkezi")
+                                                        }} />
+
+                                                        <InputBoxNormal label={"Ödeme Yapılacak Şahıs Firma"} inputOct={(val) => { dinamikdataregister(item.id, val, "alici_unvan") }} inputvalue={dinamikdata[item.id]['alici_unvan']}></InputBoxNormal>
+
+                                                        <InputBoxNormal label={"Banka Adı"} inputOct={(val) => { dinamikdataregister(item.id, val, "banka_adi") }} inputvalue={dinamikdata[item.id]['banka_adi']}></InputBoxNormal>
+
+                                                        <InputBoxNormal label={"IBAN"} inputOct={(val) => { dinamikdataregister(item.id, val, "alici_iban") }} inputvalue={dinamikdata[item.id]['alici_iban']}></InputBoxNormal>
+
+                                                        <LabelNormal label1={"Tutar"} fontsize={lblSize.labelSizeSmX} op={compOpacity.opac} ></LabelNormal>
+
+                                                        <View style={{ width: '100%', height: 40, justifyContent: 'center', alignItems: 'center', borderRadius: 5, borderWidth: 0.5, borderColor: colors_.color_silver_bold }}>
+                                                            <TextInputMask style={{ left: 10, width: '100%' }}
+                                                                type={'money'}
+                                                                options={
+                                                                    {
+                                                                        maskType: 'BRL',
+                                                                        precision: 0,
+                                                                        separator: ',',
+                                                                        delimiter: '.',
+                                                                        unit: '',
+                                                                        withDDD: true,
+                                                                        signPosition: 'beforePrefix'
+                                                                    }
+                                                                }
+
+                                                                // dont forget to set the "value" and "onChangeText" props
+                                                                value={dinamikdata[item.id]['tutar']}
+                                                                onChangeText={text => {
+                                                                    dinamikdataregister(item.id, text, "tutar")
+                                                                }}
+                                                            />
+
+                                                        </View>
+                                                        {/* <Text>{valueFormattedWithSymbol}</Text> */}
+
+                                                        {dinamikdata[item.id]['odeme_turu'] === "cek" && <>
+
+                                                            <LabelNormal label1={"Çek Tarihi Seçiniz"} fontsize={lblSize.labelSizeSmX} op={compOpacity.opac} ></LabelNormal>
+
+                                                            <TouchableOpacity style={{ flexDirection: 'row', justifyContent: 'flex-start', alignItems: 'center', paddingLeft: 14, width: '100%', height: 40, borderRadius: 5, borderColor: colors_.color_silver_bold, marginBottom: 15, top: 5, borderWidth: 1 }}
+                                                                onPress={() => {
+                                                                    setItemId(item.id)
+                                                                    setDatePickerVisibility(true)
+                                                                }}>
+                                                                <Text>
+                                                                    {
+                                                                        dinamikdata && dinamikdata[item.id]['cek_vade'] === "" ? moment(new Date()).format("DD-MM-YYYY") : dinamikdata[item.id]['cek_vade']
+                                                                    }
+                                                                </Text>
+                                                                <DateTimePickerModal
+                                                                    isVisible={isDatePickerVisible}
+                                                                    mode="date"
+                                                                    onConfirm={handleConfirm}
+                                                                    onCancel={hideDatePicker}
+                                                                    locale="tr"
+                                                                />
+                                                            </TouchableOpacity>
+
+                                                        </>
+
                                                         }
 
-                                                        // dont forget to set the "value" and "onChangeText" props
-                                                        value={dinamikdata[item.id]['tutar']}
-                                                        onChangeText={text => {
-                                                            dinamikdataregister(item.id, text, "tutar")
-                                                        }}
-                                                    />
+                                                        {dinamikdata[item.id]['odeme_turu'] === "cek" && <InputBoxNormal label={"Çek Numarası"} inputOct={(val) => { dinamikdataregister(item.id, val, "cek_no") }} inputvalue={dinamikdata[item.id]['cek_no']}></InputBoxNormal>}
 
-                                                </View>
-                                                {/* <Text>{valueFormattedWithSymbol}</Text> */}
+                                                        <InputBoxNormal mt={true} label={"Açıklama"} inputOct={(val) => { dinamikdataregister(item.id, val, "aciklama") }} inputvalue={dinamikdata[item.id]['aciklama']}></InputBoxNormal>
 
-                                                {dinamikdata[item.id]['odeme_turu'] === "cek" && <>
+                                                        {line()}
 
-                                                    <LabelNormal label1={"Çek Tarihi Seçiniz"} fontsize={lblSize.labelSizeSmX} op={compOpacity.opac} ></LabelNormal>
+                                                    </View>
 
-                                                    <TouchableOpacity style={{ flexDirection: 'row', justifyContent: 'flex-start', alignItems: 'center', paddingLeft: 14, width: '100%', height: 40, borderRadius: 5, borderColor: colors_.color_silver_bold, marginBottom: 15, top: 5, borderWidth: 1 }}
-                                                        onPress={() => {
-                                                            setItemId(item.id)
-                                                            setDatePickerVisibility(true)
-                                                        }}>
-                                                        <Text>
-                                                            {
-                                                                dinamikdata && dinamikdata[item.id]['cek_vade'] === "" ? moment(new Date()).format("DD-MM-YYYY") : dinamikdata[item.id]['cek_vade']
-                                                            }
-                                                        </Text>
-                                                        <DateTimePickerModal
-                                                            isVisible={isDatePickerVisible}
-                                                            mode="date"
-                                                            onConfirm={handleConfirm}
-                                                            onCancel={hideDatePicker}
-                                                            locale="tr"
-                                                        />
-                                                    </TouchableOpacity>
+                                                }}
+                                                keyExtractor={item => item.id}
+                                                ListHeaderComponent={() => <></>}
+                                                ListFooterComponent={() => <>
+                                                    <View style={{ flexDirection: 'row', width: '100%', justifyContent: 'space-between', alignItems: 'center' }}>
+                                                        <View style={{ width: '45%', justifyContent: 'center', alignItems: 'center' }}>
 
-                                                </>
+                                                            <BtnOne bgColor={colors_.color_green} h={40} label={"Yeni Form Ekle +"} onClick={() => { formControl(0) }}></BtnOne>
 
-                                                }
+                                                        </View>
+                                                        <View style={{ width: '45%', justifyContent: 'center', alignItems: 'center' }}>
+                                                            <BtnOne h={40} label={"Ödemeyi Tamamla"} onClick={() => { formControl(1) }}></BtnOne>
+                                                        </View>
+                                                    </View>
+                                                </>}
+                                            />
+                                        }
+                                    </View>
+                                </SafeAreaView>
 
-                                                {dinamikdata[item.id]['odeme_turu'] === "cek" && <InputBoxNormal label={"Çek Numarası"} inputOct={(val) => { dinamikdataregister(item.id, val, "cek_no") }} inputvalue={dinamikdata[item.id]['cek_no']}></InputBoxNormal>}
+                                <ModalAlert loading={modalalert} label1={modalalertmsg} btnOk={() => { setmodalalert(false) }}></ModalAlert>
 
-                                                <InputBoxNormal mt={true} label={"Açıklama"} inputOct={(val) => { dinamikdataregister(item.id, val, "aciklama") }} inputvalue={dinamikdata[item.id]['aciklama']}></InputBoxNormal>
+                            </Modal >
 
-                                                {line()}
+                            <ModalAlert loading={modalalertfinish} label1={modalalertmsg} btnOk={() => {
+                                setmodalalertfinish(false)
+                                setTimeout(() => {
+                                    dispatch(ActionsReducer_.set_odeme_clear())
+                                }, 200);
+                            }}></ModalAlert>
 
-                                            </View>
+                        </SafeAreaView >
+                        }
 
-                                        }}
-                                        keyExtractor={item => item.id}
-                                        ListHeaderComponent={() => <></>}
-                                        ListFooterComponent={() => <>
-                                            <View style={{ flexDirection: 'row', width: '100%', justifyContent: 'space-between', alignItems: 'center' }}>
-                                                <View style={{ width: '45%', justifyContent: 'center', alignItems: 'center' }}>
+                        <ModalAlert loading={modalalertmsgLocal} label1={modalalertmsg} btnOk={() => { setmodalalertmsgLocal(false) }}></ModalAlert>
 
-                                                    <BtnOne bgColor={colors_.color_green} h={40} label={"Yeni Form Ekle +"} onClick={() => { formControl(0) }}></BtnOne>
-
-                                                </View>
-                                                <View style={{ width: '45%', justifyContent: 'center', alignItems: 'center' }}>
-                                                    <BtnOne h={40} label={"Ödemeyi Tamamla"} onClick={() => { formControl(1) }}></BtnOne>
-                                                </View>
-                                            </View>
-                                        </>}
-                                    />
-                                }
-                            </View>
-
-                        </View>
-                    </View>
-
-                    <ModalAlert loading={modalalert} label1={modalalertmsg} btnOk={() => { setmodalalert(false) }}></ModalAlert>
-
-                </Modal >
-
-                <ModalAlert loading={modalalertfinish} label1={modalalertmsg} btnOk={() => {
-                    setmodalalertfinish(false)
-                    setTimeout(() => {
-                        dispatch(ActionsReducer_.set_odeme_clear())
-                    }, 200);
-                }}></ModalAlert>
-
-            </SafeAreaView >
-
-            }
-
-            <ModalAlert loading={modalalertmsgLocal} label1={modalalertmsg} btnOk={() => { setmodalalertmsgLocal(false) }}></ModalAlert>
-
-            <ModalSelectFiles
-                loading={modalyesnoupdatedel}
-                btnUpdate={() => {
-                    setmodalyesnoupdatedel(false)
-                    setTimeout(() => {
-                        permission()
-                    }, 100);
-                }}
-                btnDelete={() => {
-                    setmodalyesnoupdatedel(false)
-                    setTimeout(() => {
-                        handleDocumentSelection()
-                    }, 100);
-                }}
-                btnCancel={() => { setmodalyesnoupdatedel(false) }} ></ModalSelectFiles>
-
-        </View >
-
-
+                        <ModalSelectFiles
+                            loading={modalyesnoupdatedel}
+                            btnUpdate={() => {
+                                setmodalyesnoupdatedel(false)
+                                setTimeout(() => { Platform.OS === 'android' ? permissionAndroid() : permissionIos() }, 100);
+                            }}
+                            btnDelete={() => {
+                                setmodalyesnoupdatedel(false)
+                                setTimeout(() => { Platform.OS === 'android' ? handleDocumentSelection() : getfileselect() }, 100);
+                            }}
+                            btnCancel={() => { setmodalyesnoupdatedel(false) }} ></ModalSelectFiles>
+                    </>
+                )
+        }
     </>
 }
-
-const style_ = StyleSheet.create({
-    container: {
-        flex: 1,
-        alignItems: 'center',
-        justifyContent: 'center',
-        backgroundColor: 'white',
-    },
-    box: {
-        width: 60,
-        height: 60,
-        marginVertical: 20,
-    },
-    viewParent: {
-        width: '100%', height: '100%', justifyContent: 'flex-start', alignItems: 'center', padding: 10
-    },
-    viewContainer: {
-        width: '100%', height: '100%', justifyContent: 'flex-start', alignItems: 'center'
-    }
-})
 
 export default App
 

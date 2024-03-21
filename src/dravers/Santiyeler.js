@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, StyleSheet, FlatList, Modal, ScrollView, Platform, Dimensions, RefreshControl } from 'react-native';
+import { View, StyleSheet, FlatList, Modal, ScrollView, Platform, Dimensions, RefreshControl, SafeAreaView } from 'react-native';
 import LActionBar from "../components/LActionBar";
 import LActionBarDetails from "../components/LActionBarDetails";
 
@@ -27,7 +27,8 @@ import { compBorder, compOpacity, lblSize } from '../staticData/SizeStyle';
 import { getFieldId, getFieldName, getObjectToArray, getSantiyeAll, setDellGlobal, setSantiyeAdd } from '../config/ApiHelper';
 import { columns } from '../config/ApiTablesCol';
 import { urls } from '../config/ApiUrl';
-import { searchStateMulti, strParser, user_token } from '../staticData/StaticVariableMethod';
+import { rol_I_, searchStateMulti, strParser, user_rol, user_token } from '../staticData/StaticVariableMethod';
+import { style_ } from '../staticData/Style';
 
 const App = ({ navigation }) => {
 
@@ -85,6 +86,9 @@ const App = ({ navigation }) => {
 
   async function getSantiyeAll_() {
     const resp = await getSantiyeAll()
+    setFilteredDataSource(() => {
+      return []
+    })
     setFirmalar(resp[0])
     setSehirler(resp[1])
     setSantiyeler(resp[2])
@@ -95,13 +99,13 @@ const App = ({ navigation }) => {
   }
 
   async function santiyeAdd(firmaName, santiyeName, sehirName, projeKodu, edit) {
-    
+
     if (firmaName === "" || santiyeName === "" || sehirName === "" || projeKodu === "") {
       setmodalalertmsg("Formda boş değer olamaz.")
       setmodalalert(true)
       return
     }
-    
+
     setmodalAddData(false)
     setLoading(true)
 
@@ -129,75 +133,75 @@ const App = ({ navigation }) => {
   const [refreshing, setRefreshing] = useState(false); // Yenileme durumu
 
   const onRefresh = () => {
-    setFilteredDataSource(() => {
-      return []
-    })
     setRefreshing(true)
     setTimeout(() => {
       getSantiyeAll_()
-    }, 2000)
+    }, 1000)
   };
 
 
-  return <View style={{ ...style_.viewContainer }}>
+  return <SafeAreaView style={style_.viewContainer}>
 
-
-    <LActionBar navigation={navigation} label={drawerLabel.Santiyeler} addClick={() => {
+    <LActionBar add={user_rol(usersR) === rol_I_ ? false : true} navigation={navigation} label={drawerLabel.MasrafDep} addClick={() => {
       setmodalEditMode(false)
       setmodalAddData(true)
     }} />
 
-    <View style={{ ...style_.viewParent }}>
+    <View style={style_.containerBody}>
 
+      <View style={style_.containerTop}>
 
-      {!loading_ && filteredDataSource.length === 0 && !refreshing && <DataNull />}
-
-      <InputBoxSearch
-        searchParamA={"Şantiye Ara"}
-        searchValue={search} searchFunc={(text) => {
-          const { data_, text_ } = searchStateMulti(text, columns.santiye_ad, columns.sehir, santiyeler)
-          setFilteredDataSource(data_)
-          setSearch(text_)
-        }}
-        sc={false}
-        img={imagesearch()} />
-
-      {
-        filteredDataSource && <FlatList
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={onRefresh}
-            />
-          }
-          data={filteredDataSource}
-          style={{ width: '100%', marginBottom: 40 }}
-          renderItem={({ item }) => {
-            return <>
-              <LCard key={item.id}>
-
-                <LabelDetailsImg img={imagesantiye()} label1={"Şantiye Bilgileri"} onClick={() => {
-                  setDinamikData(item)
-                  setmodalyesnoupdatedel(true)
-                }}></LabelDetailsImg>
-
-                <View style={{ width: Dimensions.get('window').width - 40 }}>
-                  <LabelNormalTwo label1={"Firma Adı"} label2={strParser(getFieldName(firmalar, item[columns.firma_id], columns.firma_ad), 30)} colors__={colors_.color_theme}></LabelNormalTwo>
-                  <LabelNormalTwo label1={"Şantiye Adı"} label2={strParser(item[columns.santiye_ad], 30)} colors__={colors_.color_theme}></LabelNormalTwo>
-                  <LabelNormalTwo label1={"Şehir"} label2={strParser(item[columns.sehir], 30)} colors__={colors_.color_theme}></LabelNormalTwo>
-                  <LabelNormalTwo label1={"Proje Kodu"} label2={strParser(item[columns.proje_kodu], 30)} colors__={colors_.color_theme}></LabelNormalTwo>
-                </View>
-
-              </LCard>
-            </>
+        <InputBoxSearch
+          searchParamA={"Şantiye Ara"}
+          searchValue={search} searchFunc={(text) => {
+            const { data_, text_ } = searchStateMulti(text, columns.santiye_ad, columns.sehir, santiyeler)
+            setFilteredDataSource(data_)
+            setSearch(text_)
           }}
+          sc={false}
+          img={imagesearch()} />
+      </View>
 
-          keyExtractor={item => item.id}
-          ListHeaderComponent={() => <></>}
-          ListFooterComponent={() => <></>}
-        />
-      }
+      <View style={style_.containerFlat}>
 
+        {!loading_ && filteredDataSource.length === 0 && !refreshing && <DataNull />}
+
+        {
+          filteredDataSource && <FlatList
+            refreshControl={
+              <RefreshControl
+                refreshing={refreshing}
+                onRefresh={onRefresh}
+              />
+            }
+            data={filteredDataSource}
+            style={{ flex: 1, width: '100%' }}
+            renderItem={({ item }) => {
+              return <>
+                <LCard key={item.id}>
+
+                  <LabelDetailsImg imageStatus={user_rol(usersR) === rol_I_ ? false : true} img={imagesantiye()} label1={"Şantiye Bilgileri"} onClick={() => {
+                    setDinamikData(item)
+                    setmodalyesnoupdatedel(true)
+                  }}></LabelDetailsImg>
+
+                  <View style={{ width: Dimensions.get('window').width - 40 }}>
+                    <LabelNormalTwo lWd='30%' label1={"Firma Adı"} label2={getFieldName(firmalar, item[columns.firma_id], columns.firma_ad)} colors__={colors_.color_theme}></LabelNormalTwo>
+                    <LabelNormalTwo lWd='30%' label1={"Şantiye Adı"} label2={item[columns.santiye_ad]} colors__={colors_.color_theme}></LabelNormalTwo>
+                    <LabelNormalTwo lWd='30%' label1={"Şehir"} label2={item[columns.sehir]} colors__={colors_.color_theme}></LabelNormalTwo>
+                    <LabelNormalTwo lWd='30%' label1={"Proje Kodu"} label2={item[columns.proje_kodu]} colors__={colors_.color_theme}></LabelNormalTwo>
+                  </View>
+
+                </LCard>
+              </>
+            }}
+
+            keyExtractor={item => item.id}
+            ListHeaderComponent={() => <></>}
+            ListFooterComponent={() => <></>}
+          />
+        }
+      </View>
 
     </View>
 
@@ -208,7 +212,7 @@ const App = ({ navigation }) => {
       animationType="slide"
       visible={modalAddData}
       onRequestClose={() => { }}>
-      <View style={{ ...style_.viewContainer, height: Platform.OS === 'ios' ? Dimensions.get('window').height - 80 : '100%', top: Platform.OS === 'ios' ? 50 : 0 }}>
+      <SafeAreaView style={style_.viewContainer}>
 
         <LActionBarDetails
           editMode={modalEditMode}
@@ -225,7 +229,7 @@ const App = ({ navigation }) => {
           }}
           label={modalEditMode ? "Şantiye Düzenle" : "Şantiye Ekle"} />
 
-        <View style={{ ...style_.viewParentModal }}>
+        <View style={style_.viewParentModal}>
 
           <ScrollView nestedScrollEnabled={true} scrollIndicatorInsets={{ right: 1 }} style={{ width: '100%', marginBottom: 50 }}>
 
@@ -255,7 +259,7 @@ const App = ({ navigation }) => {
 
         </View>
 
-      </View>
+      </SafeAreaView>
 
       <ModalAlert loading={modalalert} label1={modalalertmsg} btnOk={() => { setmodalalert(false) }}></ModalAlert>
 
@@ -291,14 +295,8 @@ const App = ({ navigation }) => {
         santiyeDel(dinamikData)
       }}></ModalYesNo>
 
-  </View>
+  </SafeAreaView>
 
 }
 
-const style_ = StyleSheet.create({
-  viewParent: { width: '100%', height: '100%', justifyContent: 'flex-start', alignItems: 'center', padding: 10 },
-  viewParentModal: { backgroundColor: colors_.color_white, alignContent: 'center', alignItems: 'center', padding: 10, width: '100%', height: '100%' },
-  viewContainer: { width: '100%', height: '100%', justifyContent: 'flex-start', alignItems: 'center' },
-  viewContainerModal: { backgroundColor: colors_.color_white, alignContent: 'center', alignItems: 'center', width: '100%', height: '100%' }
-})
 export default App;

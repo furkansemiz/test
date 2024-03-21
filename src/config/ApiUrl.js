@@ -1,5 +1,5 @@
-const linkPrefix = "https://priceless-greider.85-95-240-181.plesk.page/api/"
-
+const linkPrefix = "https://alpuygulama.com/api/"
+// const linkPrefix = "https://priceless-greider.85-95-240-181.plesk.page/api/"
 const urls =
 {
     masraf_merkezleri: "admin/masraf-merkezleri",
@@ -39,15 +39,17 @@ const urls =
     firma_getir: "admin/firma/",
     firma_getir_all: "admin/firmalar",
 
-    _token: "https://priceless-greider.85-95-240-181.plesk.page/token",
-    remotefilepath: "https://priceless-greider.85-95-240-181.plesk.page/",
+    _token: "https://alpuygulama.com/token",
+    remotefilepath: "https://alpuygulama.com/",
     kullanici_rolleri: "kullanici-rolleri",
     sehirler: "sehirler",
     login: "giris-yap",
+    register: "kayit-ol",
     odeme_ekle: "odeme-ekle",
     odeme_onay: "odeme-onay",
     odeme_red: "odeme-red",
-    odeme_sil: "odeme-sil/"
+    odeme_sil: "odeme-sil/",
+    odeme_tutar_revize:"admin/odeme-fiyat-revize"
 
 }
 

@@ -18,10 +18,9 @@ const App = ({ searchFunc, searchParamA, searchValue, sc, img }) => {
         activeOutlineColor={colors_.color_black}
         outlineStyle={{ borderRadius: 5, borderColor: colors_.color_label_silver, borderWidth: 1, opacity: 0.5 }}
         onChangeText={(text) => searchFunc(text)}
-        onClear={(text) => searchFunc(text)}
-      />
+        onClear={(text) => searchFunc(text)}/>
 
-      <View style={{ left: 5, top: 10, position: 'absolute', width: '100%', height: 40, justifyContent: 'flex-start', alignItems: 'center', flexDirection: 'row' }}>
+      <View style={{ left: 10,top:5, position: 'absolute', height: 50, justifyContent: 'flex-start', alignItems: 'center', flexDirection: 'row' }}>
         {img && img}
       </View>
     </View>

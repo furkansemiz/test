@@ -21,9 +21,9 @@ const App = ({ navigation, label, addClick, mb = 0, add = true }) => {
     <TouchableOpacity style={{ width: 50 }} onPress={() => { navigation.openDrawer() }}>
       {imagemenu()}
     </TouchableOpacity>
-    <View style={{ width: Dimensions.get('window').width - (!add ? 50 : 100), justifyContent: 'center', alignItems: 'center' }}>
+{    <View style={{ width: Dimensions.get('window').width - (!add ? 50 : 100), justifyContent: 'center', alignItems: 'center' }}>
       <Text style={{ left: !add ? -20 : 0, fontSize: lblSize.labelSizeMd, color: colors_.color_lbl1 }}>{label}</Text>
-    </View>
+    </View>}
     {add && <TouchableOpacity style={{ width: 50 }} onPress={() => { addClick() }}>
       <Text style={{ fontSize: lblSize.labelSizeMd, color: colors_.color_theme, }}>Ekle</Text>
     </TouchableOpacity>}

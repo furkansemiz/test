@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, StyleSheet, FlatList, Modal, Dimensions, Platform, RefreshControl } from 'react-native';
+import { View, StyleSheet, FlatList, Modal, Dimensions, Platform, RefreshControl, SafeAreaView } from 'react-native';
 import LActionBar from "../components/LActionBar";
 import LActionBarDetails from "../components/LActionBarDetails";
 
@@ -21,10 +21,11 @@ import ModalAlert from "../components/ModalAlert";
 import InputBoxNormal from "../components/InputBoxNormal";
 import { colors_ } from '../staticData/ColorStyle';
 import { compBorder } from '../staticData/SizeStyle';
-import { getDepartmanlarAll, getmasrafMerDepAll, setDellGlobal, setDepartmanAdd } from '../config/ApiHelper';
+import { getDepartmanlarAll, setDellGlobal, setDepartmanAdd } from '../config/ApiHelper';
 import { columns } from '../config/ApiTablesCol';
 import { urls } from '../config/ApiUrl';
-import { searchState, searchStateMulti, strParser, user_token } from '../staticData/StaticVariableMethod';
+import { rol_I_, searchState, user_rol, user_token } from '../staticData/StaticVariableMethod'
+import { style_ } from '../staticData/Style';
 
 const App = ({ navigation }) => {
 
@@ -64,6 +65,9 @@ const App = ({ navigation }) => {
 
   async function getDepartmanlarAll_() {
     const resp = await getDepartmanlarAll()
+    setFilteredDataSource(() => {
+      return []
+    })
     setLoading(false)
     setDepartmanlar(resp)
     setFilteredDataSource(resp)
@@ -77,13 +81,13 @@ const App = ({ navigation }) => {
       setmodalalert(true)
       return
     }
-    
+
     setmodalAddData(false)
-    
+
     setLoading(true)
-    
+
     const resp = await setDepartmanAdd(usersToken, user_token(usersR), departmanName, !edit ? urls.departman_ekle : urls.departman_duzenle + dinamikData[columns.id])
-    
+
     if (Number(resp[columns.sonuc]) === 1) {
       stateClear()
       getDepartmanlarAll_()
@@ -111,70 +115,72 @@ const App = ({ navigation }) => {
   const [refreshing, setRefreshing] = useState(false); // Yenileme durumu
 
   const onRefresh = () => {
-
-    setFilteredDataSource(() => {
-      return []
-    })
-    setRefreshing(true); 
+    setRefreshing(true);
     setTimeout(() => {
       getDepartmanlarAll_()
-
-    }, 2000)
+    }, 1000)
   };
 
-  return <View style={{ ...style_.viewContainer }}>
+  return <SafeAreaView style={style_.viewContainer}>
 
-    <LActionBar navigation={navigation} label={drawerLabel.MasrafDep} addClick={() => {
+    <LActionBar add={user_rol(usersR) === rol_I_ ? false : true} navigation={navigation} label={drawerLabel.MasrafDep} addClick={() => {
       setmodalEditMode(false)
       setmodalAddData(true)
     }} />
 
-    <View style={{ ...style_.viewParent }}>
+    <View style={style_.containerBody}>
 
-      {!loading_ && filteredDataSource.length === 0 && !refreshing && <DataNull />}
+      <View style={style_.containerTop}>
 
-      <InputBoxSearch
-        searchParamA={"Masraf Departmanı Ara"}
-        searchValue={search} searchFunc={(text) => {
-          const { data_, text_ } = searchState(text, columns.departman_adi, departmanlar)
-          setFilteredDataSource(data_)
-          setSearch(text_)
-        }}
-        sc={false}
-        img={imagesearch()} />
-
-      {
-        filteredDataSource && <FlatList
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={onRefresh}
-            />
-          }
-          data={filteredDataSource}
-          style={{ width: '100%', marginBottom: 50 }}
-          renderItem={({ item, index }) => {
-            return <>
-              <LCard key={item.id}>
-
-                <LabelDetails mb={compBorder.mrgBottomComplete} label1={"#" + (item.id + 1)} onClick={() => {
-                  setDinamikData(item)
-                  setmodalyesnoupdatedel(true)
-                }}></LabelDetails>
-
-                <View style={{ width: '100%' }}>
-                  <LabelNormalTwo label1={"Departman Adı"} label2={strParser(item[columns.departman_adi], 30)} colors__={colors_.color_theme}></LabelNormalTwo>
-                </View>
-
-              </LCard>
-            </>
+        <InputBoxSearch
+          searchParamA={"Masraf Departmanı Ara"}
+          searchValue={search} searchFunc={(text) => {
+            const { data_, text_ } = searchState(text, columns.departman_adi, departmanlar)
+            setFilteredDataSource(data_)
+            setSearch(text_)
           }}
-          keyExtractor={item => item.id}
-          ListHeaderComponent={() => <></>}
-          ListFooterComponent={() => <></>}
-        />
-      }
+          sc={false}
+          img={imagesearch()} />
 
+      </View>
+
+      <View style={style_.containerFlat}>
+
+        {!loading_ && filteredDataSource.length === 0 && !refreshing && <DataNull />}
+
+        {
+          filteredDataSource && <FlatList
+            refreshControl={
+              <RefreshControl
+                refreshing={refreshing}
+                onRefresh={onRefresh}
+              />
+            }
+            data={filteredDataSource}
+            style={{ flex: 1, width: '100%' }}
+            renderItem={({ item, index }) => {
+              return <>
+                <LCard key={item.id}>
+
+                  <LabelDetails imageStatus={user_rol(usersR) === rol_I_ ? false : true} mb={compBorder.mrgBottomComplete} label1={"#" + (item.id + 1)} onClick={() => {
+                    setDinamikData(item)
+                    setmodalyesnoupdatedel(true)
+                  }}></LabelDetails>
+
+                  <View style={{ width: '100%' }}>
+                    <LabelNormalTwo lWd='35%' label1={"Departman Adı"} label2={item[columns.departman_adi]} colors__={colors_.color_theme}></LabelNormalTwo>
+                  </View>
+
+                </LCard>
+              </>
+            }}
+            keyExtractor={item => item.id}
+            ListHeaderComponent={() => <></>}
+            ListFooterComponent={() => <></>}
+          />
+        }
+
+      </View>
 
     </View>
 
@@ -185,7 +191,7 @@ const App = ({ navigation }) => {
       animationType="slide"
       visible={modalAddData}
       onRequestClose={() => { }}>
-      <View style={{ ...style_.viewContainer, height: Platform.OS === 'ios' ? Dimensions.get('window').height - 80 : '100%', top: Platform.OS === 'ios' ? 50 : 0 }}>
+      <SafeAreaView style={style_.viewContainer}>
 
         <LActionBarDetails
           editMode={modalEditMode}
@@ -202,7 +208,7 @@ const App = ({ navigation }) => {
           }}
           label={modalEditMode ? "Departmanı Düzenle" : "Departman Ekle"} />
 
-        <View style={{ ...style_.viewParentModal }}>
+        <View style={style_.viewParentModal}>
 
           <InputBoxNormal label={"Departman Adı"} inputOct={(val) => { setDepartmanName(val) }} inputvalue={departmanName}></InputBoxNormal>
 
@@ -216,12 +222,11 @@ const App = ({ navigation }) => {
 
         </View>
 
-      </View>
+      </SafeAreaView>
 
       <ModalAlert loading={modalalert} label1={modalalertmsg} btnOk={() => { setmodalalert(false) }}></ModalAlert>
 
     </Modal>
-
 
     <ModalUpdDel
       loading={modalyesnoupdatedel}
@@ -249,17 +254,6 @@ const App = ({ navigation }) => {
         departmanDel(dinamikData)
       }}></ModalYesNo>
 
-  </View>
+  </SafeAreaView>
 }
-
-const style_ = StyleSheet.create({
-  viewParent: {
-    width: '100%', height: '100%', justifyContent: 'flex-start', alignItems: 'center', padding: 10
-  },
-  viewParentModal: { backgroundColor: colors_.color_white, alignContent: 'center', alignItems: 'center', padding: 10, width: '100%', height: '100%' },
-  viewContainer: {
-    width: '100%', height: '100%', justifyContent: 'flex-start', alignItems: 'center'
-  },
-  viewContainerModal: { backgroundColor: colors_.color_white, alignContent: 'center', alignItems: 'center', width: '100%', height: '100%' }
-})
 export default App;

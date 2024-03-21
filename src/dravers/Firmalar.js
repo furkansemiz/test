@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, StyleSheet, FlatList, Modal, Dimensions, Platform, RefreshControl } from 'react-native';
+import { View, StyleSheet, FlatList, Modal, Dimensions, Platform, RefreshControl, SafeAreaView } from 'react-native';
 import LActionBar from "../components/LActionBar";
 import LActionBarDetails from "../components/LActionBarDetails";
 
@@ -13,6 +13,7 @@ import LCard from "../components/LCard";
 import LabelNormalTwo from "../components/LabelNormalTwo";
 import LabelDetails from "../components/LabelDetails";
 import DataNull from "../components/DataNull";
+import { style_ } from '../staticData/Style';
 
 import BtnOne from "../components/BtnOne";
 import ModalYesNo from "../components/ModalYesNo";
@@ -24,7 +25,8 @@ import { compBorder } from '../staticData/SizeStyle';
 import { getFirmalarAll, setDellGlobal, setFirmaAdd } from '../config/ApiHelper';
 import { columns } from '../config/ApiTablesCol';
 import { urls } from '../config/ApiUrl';
-import { searchStateMulti, strParser, user_token } from '../staticData/StaticVariableMethod';
+import { rol_I_, searchStateMulti, strParser, user_rol, user_token } from '../staticData/StaticVariableMethod';
+
 
 const App = ({ navigation }) => {
 
@@ -66,6 +68,7 @@ const App = ({ navigation }) => {
 
   async function getFirmalarAll_() {
     const resp = await getFirmalarAll()
+    setFilteredDataSource(() => { return [] })
     setLoading(false)
     setFirmalar(resp)
     setFilteredDataSource(resp)
@@ -74,13 +77,13 @@ const App = ({ navigation }) => {
   }
 
   async function firmalarAdd(firmaName_, firmaVkn_, edit) {
-   
+
     if (firmaName_ === "" || firmaVkn_ === "") {
       setmodalalertmsg("Formda boş değer olamaz.")
       setmodalalert(true)
       return
     }
-    
+
     setmodalAddData(false)
 
     setLoading(true)
@@ -116,78 +119,75 @@ const App = ({ navigation }) => {
 
   // Yenileme fonksiyonu
   const onRefresh = () => {
-
-    setFilteredDataSource(() => {
-      return []
-    })
     setRefreshing(true);
     setTimeout(() => {
-
       getFirmalarAll_()
-
-    }, 2000)
+    }, 1000)
   };
 
-  return <View style={{ ...style_.viewContainer }}>
+  return <SafeAreaView style={style_.viewParent}>
 
-
-    <LActionBar navigation={navigation} label={drawerLabel.Firmalar} addClick={() => {
+    <LActionBar add={user_rol(usersR) === rol_I_ ? false : true} navigation={navigation} label={drawerLabel.Firmalar} addClick={() => {
       setmodalEditMode(false)
       setmodalAddData(true)
     }} />
 
+    <View style={style_.containerBody}>
 
-    <View style={{ ...style_.viewParent }}>
+      <View style={style_.containerTop}>
 
-
-      <InputBoxSearch
-        searchParamA={"Firma Ara"}
-        searchValue={search} searchFunc={(text) => {
-          const { data_, text_ } = searchStateMulti(text, columns.firma_ad, columns.firma_vkn, firmalar)
-          setFilteredDataSource(data_)
-          setSearch(text_)
-        }}
-        sc={false}
-        img={imagesearch()} />
-
-      {!loading_ && filteredDataSource.length === 0 && !refreshing && <DataNull />}
-
-      {
-        filteredDataSource && <FlatList
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={onRefresh}
-            />
-          }
-          data={filteredDataSource}
-          style={{ width: '100%', marginBottom: 50 }}
-          renderItem={({ item, index }) => {
-            return <>
-              <LCard key={item.id}>
-
-                <LabelDetails mb={compBorder.mrgBottomComplete} label1={"#" + (item.id + 1)} onClick={() => {
-                  setDinamikData(item)
-                  setmodalyesnoupdatedel(true)
-                }}></LabelDetails>
-
-                <View style={{ width: Dimensions.get('window').width - 40 }}>
-
-                  <LabelNormalTwo label1={"Firma Adı"} label2={strParser(item[columns.firma_ad], 30)} colors__={colors_.color_theme}></LabelNormalTwo>
-
-                  <LabelNormalTwo label1={"Firma vkn"} label2={strParser(item[columns.firma_vkn], 40)} colors__={colors_.color_theme}></LabelNormalTwo>
-
-                </View>
-
-              </LCard>
-            </>
+        <InputBoxSearch
+          searchParamA={"Firma Ara"}
+          searchValue={search} searchFunc={(text) => {
+            const { data_, text_ } = searchStateMulti(text, columns.firma_ad, columns.firma_vkn, firmalar)
+            setFilteredDataSource(data_)
+            setSearch(text_)
           }}
-          keyExtractor={item => item.id}
-          ListHeaderComponent={() => <></>}
-          ListFooterComponent={() => <></>}
-        />
-      }
+          sc={false}
+          img={imagesearch()} />
 
+      </View>
+
+      <View style={style_.containerFlat}>
+
+        {!loading_ && filteredDataSource.length === 0 && !refreshing && <DataNull />}
+
+        {
+          filteredDataSource && <FlatList
+            refreshControl={
+              <RefreshControl
+                refreshing={refreshing}
+                onRefresh={onRefresh}
+              />
+            }
+            data={filteredDataSource}
+            style={{ flex: 1, width: '100%' }}
+            renderItem={({ item, index }) => {
+              return <>
+                <LCard key={item.id}>
+
+                  <LabelDetails imageStatus={user_rol(usersR) === rol_I_ ? false : true} mb={compBorder.mrgBottomComplete} label1={"#" + (item.id + 1)} onClick={() => {
+                    setDinamikData(item)
+                    setmodalyesnoupdatedel(true)
+                  }}></LabelDetails>
+
+                  <View style={{ width: Dimensions.get('window').width - 40 }}>
+
+                    <LabelNormalTwo lWd='25%' label1={"Firma Adı"} label2={item[columns.firma_ad]} colors__={colors_.color_theme}></LabelNormalTwo>
+
+                    <LabelNormalTwo lWd='25%' label1={"Firma vkn"} label2={item[columns.firma_vkn]} colors__={colors_.color_theme}></LabelNormalTwo>
+
+                  </View>
+
+                </LCard>
+              </>
+            }}
+            keyExtractor={item => item.id}
+            ListHeaderComponent={() => <></>}
+            ListFooterComponent={() => <></>}
+          />
+        }
+      </View>
 
     </View>
 
@@ -198,7 +198,7 @@ const App = ({ navigation }) => {
       animationType="slide"
       visible={modalAddData}
       onRequestClose={() => { }}>
-      <View style={{ ...style_.viewContainer, height: Platform.OS === 'ios' ? Dimensions.get('window').height - 80 : '100%', top: Platform.OS === 'ios' ? 50 : 0 }}>
+      <SafeAreaView style={style_.viewContainer }>
 
         <LActionBarDetails
           editMode={modalEditMode}
@@ -215,7 +215,7 @@ const App = ({ navigation }) => {
           }}
           label={modalEditMode ? "Firmayı Düzenle" : "Firma Ekle"} />
 
-        <View style={{ ...style_.viewParentModal }}>
+        <View style={style_.viewParentModal}>
 
           <InputBoxNormal label={"Firma Adı"} inputOct={(val) => { setfirmaName(val) }} inputvalue={firmaName}></InputBoxNormal>
 
@@ -231,12 +231,11 @@ const App = ({ navigation }) => {
 
         </View>
 
-      </View>
+      </SafeAreaView>
 
       <ModalAlert loading={modalalert} label1={modalalertmsg} btnOk={() => { setmodalalert(false) }}></ModalAlert>
 
     </Modal>
-
 
     <ModalUpdDel
       loading={modalyesnoupdatedel}
@@ -265,17 +264,7 @@ const App = ({ navigation }) => {
         firmaDel(dinamikData)
       }}></ModalYesNo>
 
-  </View>
+  </SafeAreaView>
 }
 
-const style_ = StyleSheet.create({
-  viewParent: {
-    width: '100%', height: '100%', justifyContent: 'flex-start', alignItems: 'center', padding: 10
-  },
-  viewParentModal: { backgroundColor: colors_.color_white, alignContent: 'center', alignItems: 'center', padding: 10, width: '100%', height: '100%' },
-  viewContainer: {
-    width: '100%', height: '100%', justifyContent: 'flex-start', alignItems: 'center'
-  },
-  viewContainerModal: { backgroundColor: colors_.color_white, alignContent: 'center', alignItems: 'center', width: '100%', height: '100%' }
-})
 export default App;

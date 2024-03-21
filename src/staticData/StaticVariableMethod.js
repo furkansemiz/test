@@ -73,6 +73,8 @@ function searchStateMulti(text, targetColNameA, targetColNameB, getState) {
 
 const rol_admin_ = "admin"
 
+const rol_I_ = "izleyici"
+
 const formModelOdeme = {
     id: 0,
     odeme_turu: "",
@@ -120,6 +122,7 @@ export {
     user_name,
     user_token,
     rol_admin_,
+    rol_I_,
     formatNumber
 }
 

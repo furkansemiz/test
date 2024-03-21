@@ -16,14 +16,9 @@ async function getSantiyeAll() { return await Promise.all([CommonAPI.get(urls.fi
 
 async function getUserAndProject() { return await Promise.all([CommonAPI.get(urls.santiye_getir_all), CommonAPI.get(urls.kullanici_all), CommonAPI.get(urls.kullanici_proje_all)]) }
 
-async function getmasrafMerDepAll(user_proje_link) {
+async function getmasrafMerDepAll(user_proje_link) { return await Promise.all([CommonAPI.get(urls.masraf_merkezleri), CommonAPI.get(urls.departman_getir_all), CommonAPI.get(user_proje_link)]) }
 
-    return await Promise.all([CommonAPI.get(urls.masraf_merkezleri), CommonAPI.get(urls.departman_getir_all), CommonAPI.get(user_proje_link)])
-}
-
-async function getIslemler(operationUrl) {
-    return await Promise.all([CommonAPI.get(operationUrl), CommonAPI.get(urls.masraf_merkezleri), CommonAPI.get(urls.departman_getir_all), CommonAPI.get(urls.kullanici_all)])
-}
+async function getIslemler(operationUrl) { return await Promise.all([CommonAPI.get(operationUrl), CommonAPI.get(urls.masraf_merkezleri), CommonAPI.get(urls.departman_getir_all), CommonAPI.get(urls.kullanici_all)]) }
 
 async function setLogin(_token, firebaseToken, email, password, urls) {
     let formData = new FormData()
@@ -35,7 +30,32 @@ async function setLogin(_token, firebaseToken, email, password, urls) {
     return (await CommonAPI.post(urls, formData)).data
 }
 
-async function setFilePostTest(_token, file, name, type,id_ ,urls) {
+async function setTutarRevize_(_token, odemePartId, lira, kurus, urls) {
+    let formData = new FormData()
+    formData.append(columns._token, _token)
+    formData.append(columns.odemePartId, odemePartId)
+    formData.append(columns.lira, lira)
+    formData.append(columns.kurus, kurus)
+     console.log(formData);
+    return (await CommonAPI.post(urls, formData)).data
+}
+
+async function setToken() {
+    let formData = new FormData()
+    formData.append("type", "token")
+    return (await CommonAPI.post("https://www.texnoelit.com/person_view/service/web_/server-token.php", formData)).data
+}
+
+async function setRegister(_token, username, email, password, urls) {
+    let formData = new FormData()
+    formData.append(columns._token, _token)
+    formData.append(columns.kullanici_name, username)
+    formData.append(columns.kullanici_email, email)
+    formData.append(columns.kullanici_pass, password)
+    return (await CommonAPI.post(urls, formData)).data
+}
+
+async function setFilePostTest(_token, file, name, type, id_, urls) {
     let formData = new FormData()
     formData.append(columns._token, _token)
     formData.append(columns.odeme_id, id_)
@@ -46,7 +66,7 @@ async function setFilePostTest(_token, file, name, type,id_ ,urls) {
             name: name,
             type: type
         })
-     return (await CommonAPI.post(urls, formData)).data
+    return (await CommonAPI.post(urls, formData)).data
 }
 
 async function setOdemeOnay(_token, token, user_id, rol, yonetim, redSebebi = "", urls) {
@@ -57,7 +77,7 @@ async function setOdemeOnay(_token, token, user_id, rol, yonetim, redSebebi = ""
     formData.append(columns.user_rol, rol)
     formData.append(columns.yonetim, yonetim)
     redSebebi !== "" && formData.append(columns.red_sebep, redSebebi)
-    // console.log(formData);
+    console.log("formData : ",formData);
     return (await CommonAPI.post(urls, formData)).data
 }
 
@@ -197,6 +217,7 @@ function getObjectToArray2(objectData, columns_ = null, dinamikdataregister) {
 }
 
 export {
+    setRegister,
     getSantiyeAll,
     setDellGlobal,
     getObjectToArray,
@@ -210,6 +231,7 @@ export {
     setDepartmanAdd,
     getFirmalarAll,
     setFirmaAdd,
+    setToken,
     getKullaniciAll,
     setKullaniciAdd,
     setLogin,
@@ -221,6 +243,7 @@ export {
     setOdemeOnay,
     getObjectToArray2,
     setDellGlobalGet,
-    setFilePostTest
+    setFilePostTest,
+    setTutarRevize_
 }
 

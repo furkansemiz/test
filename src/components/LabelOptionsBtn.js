@@ -4,7 +4,7 @@ import { colors_ } from '../staticData/ColorStyle';
 import { imagecheck, imageclose, imagedots } from '../staticData/ImagePath';
 import { lblSize } from '../staticData/SizeStyle';
 
-const App = ({ opacity_ = 1, label1, onClickYes, onClickNo }) => {
+const App = ({disabled_=false, opacity_ = 1, label1, onClickYes, onClickNo }) => {
 
   const style_ = StyleSheet.create({
     touch: {
@@ -41,10 +41,10 @@ const App = ({ opacity_ = 1, label1, onClickYes, onClickNo }) => {
     <View style={{ ...style_.view }}>
       <Text style={{ ...style_.label }}>{label1}</Text>
       <View style={{ ...style_.btnView, opacity: opacity_ }}>
-        <TouchableOpacity style={{ ...style_.touch, fontWeight: '500', borderColor: colors_.color_green, borderWidth: 0.7, backgroundColor: colors_.color_green2 }} onPress={() => onClickYes()}>
+        <TouchableOpacity disabled={disabled_} style={{ ...style_.touch, fontWeight: '500', borderColor: colors_.color_green, borderWidth: 0.7, backgroundColor: colors_.color_green2 }} onPress={() => onClickYes()}>
           {imagecheck()}
         </TouchableOpacity>
-        <TouchableOpacity style={{ ...style_.touch, fontWeight: '500',borderColor: colors_.color_orange, borderWidth: 0.7, backgroundColor: colors_.color_orange_light }} onPress={() => onClickNo()}>
+        <TouchableOpacity disabled={disabled_} style={{ ...style_.touch, fontWeight: '500',borderColor: colors_.color_orange, borderWidth: 0.7, backgroundColor: colors_.color_orange_light }} onPress={() => onClickNo()}>
           {imageclose()}
         </TouchableOpacity>
       </View>

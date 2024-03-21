@@ -36,8 +36,10 @@ function imagecamera() { return <Image style={{ ...style }} resizeMode='contain'
 function imagefiles() { return <Image style={{ ...style }} resizeMode='contain' source={require('../images/files.png')}></Image> }
 function imagesee() { return <Image style={{ ...style }} resizeMode='contain' source={require('../images/see.png')}></Image> }
 function imagedownload() { return <Image style={{ ...style }} resizeMode='contain' source={require('../images/download.png')}></Image> }
+function imagepassword() { return <Image style={{ ...style }} resizeMode='contain' source={require('../images/password.png')}></Image> }
 
 export {
+    imagepassword,
     imagesee,
     imagedownload,
     imagecamera,
