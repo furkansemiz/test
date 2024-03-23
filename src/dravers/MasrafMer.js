@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, StyleSheet, FlatList, Modal, Platform, Dimensions, RefreshControl, SafeAreaView } from 'react-native';
 import LActionBar from "../components/LActionBar";
 import LActionBarDetails from "../components/LActionBarDetails";
@@ -26,7 +26,7 @@ import { compBorder, compOpacity, lblSize } from '../staticData/SizeStyle';
 import { getFieldId, getDepartmanList, getFieldName, getMasrafAll, setDellGlobal, setMasrafAdd, getObjectToArray } from '../config/ApiHelper';
 import { columns } from '../config/ApiTablesCol';
 import { urls } from '../config/ApiUrl';
-import { rol_I_, searchStateMulti, strParser, user_rol, user_token } from '../staticData/StaticVariableMethod';
+import { btnActionAdd, rol_I_, searchStateMulti, strParser, user_rol, user_token } from '../staticData/StaticVariableMethod';
 import { style_ } from '../staticData/Style';
 
 const App = ({ navigation }) => {
@@ -128,26 +128,27 @@ const App = ({ navigation }) => {
     }, 1000);
   };
 
+  const addClick = useCallback(() => {
+    setmodalEditMode(false)
+    setmodalAddData(true)
+  }, [])
+
+  const searchFunc = useCallback((text) => {
+    const { data_ } = searchStateMulti(text, columns.masraf_adi, columns.departman_adi, masrafMerkezleri)
+    setFilteredDataSource(data_)
+    setSearch(text)
+  }, [search])
+
   return <SafeAreaView style={style_.viewContainer}>
 
-    <LActionBar add={user_rol(usersR) === rol_I_ ? false : true} navigation={navigation} label={drawerLabel.MasrafDep} addClick={() => {
-      setmodalEditMode(false)
-      setmodalAddData(true)
-    }} />
+    <LActionBar add={btnActionAdd(usersR)} navigation={navigation} label={drawerLabel.MasrafMer} addClick={addClick} />
 
     <View style={style_.containerBody}>
 
       <View style={style_.containerTop}>
-  
-        <InputBoxSearch
-          searchParamA={"Masraf Merkezi Ara"}
-          searchValue={search} searchFunc={(text) => {
-            const { data_, text_ } = searchStateMulti(text, columns.masraf_adi, columns.departman_adi, masrafMerkezleri)
-            setFilteredDataSource(data_)
-            setSearch(text_)
-          }}
-          sc={false}
-          img={imagesearch()} />
+
+        <InputBoxSearch searchParamA={"Masraf Merkezi Ara"} searchValue={search} searchFunc={searchFunc} />
+
       </View>
 
       <View style={style_.containerFlat}>

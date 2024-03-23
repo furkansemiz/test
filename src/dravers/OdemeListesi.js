@@ -1,15 +1,10 @@
-import React, { useEffect, useState } from 'react';
-import { View, Text,  FlatList, Modal, ScrollView, Linking, Dimensions,  RefreshControl, TouchableOpacity, ActivityIndicator, SafeAreaView } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import LActionBar from "../components/LActionBar";
 import LActionBarDetails from "../components/LActionBarDetails";
 import ImageViewer from 'react-native-image-zoom-viewer';
-
 import Prp from "../components/Prp";
-import { drawerLabel } from '../staticData/tablesModel';
-import { lang_ } from '../staticData/tr';
 import OdemelerTop from "../components/OdemelerTop";
 import InputBoxSearch from "../components/InputBoxSearch";
-import { imagesearch } from '../staticData/ImagePath';
 import LCard from "../components/LCard";
 import LabelNormalTwo from "../components/LabelNormalTwo";
 import LabelNormal from "../components/LabelNormal";
@@ -25,15 +20,20 @@ import InputBoxNormal from "../components/InputBoxNormal";
 import { BackHandler } from 'react-native';
 import { colors_ } from '../staticData/ColorStyle';
 import { line } from '../components/Line';
-import { compBorder, lblSize } from '../staticData/SizeStyle';
+import { lblSize } from '../staticData/SizeStyle';
 import { columns } from '../config/ApiTablesCol';
 import { TextInputMask } from 'react-native-masked-text'
 import { getFieldName, getIslemler, setDellGlobalGet, setOdemeOnay, setToken, setTutarRevize_ } from '../config/ApiHelper';
 import { linkPrefix, urls } from '../config/ApiUrl';
 import { useDispatch, useSelector } from 'react-redux';
-import { rol_I_, rol_admin_, strParser, user_id, user_rol, user_token } from '../staticData/StaticVariableMethod';
+import { rol_I_, rol_admin_, searchStateMulti, strParser, userBtnAdd, user_id, user_rol, user_token } from '../staticData/StaticVariableMethod';
 import { ActionsReducer_ } from '../store/actionState/ActionsReducer';
 import { style_ } from '../staticData/Style';
+import { View, Text, FlatList, Modal, ScrollView, Linking, Dimensions, RefreshControl, TouchableOpacity, ActivityIndicator, SafeAreaView } from 'react-native';
+import { drawerLabel } from '../staticData/tablesModel';
+import { imagesearch } from '../staticData/ImagePath';
+import { lang_ } from '../staticData/tr';
+import { TextInput, Button } from 'react-native-paper';
 
 const App = ({ navigation }) => {
 
@@ -60,14 +60,11 @@ const App = ({ navigation }) => {
   const [modalalertmsglira, setmodalalertmsglira] = useState("")
   const [dinamikData, setDinamikData] = useState([])
   const [dinamikDataid, setDinamikDataid] = useState(0)
-
   const [search, setSearch] = React.useState("");
   const [redSebebi, setredSebebi] = React.useState("");
   const [redSebebilabel, setredSebebilabel] = React.useState("");
   const [filteredDataSource, setFilteredDataSource] = useState([]);
-
   const [odemelerList, setOdemelerList] = useState([]);
-
   const [departmanlar, setdepartmanlar] = useState([]);
   const [masraflar, setmasraflar] = useState([]);
   const [kullanicilar, setkullanicilar] = useState([]);
@@ -75,8 +72,11 @@ const App = ({ navigation }) => {
   const [tutarRevizeDinamik, setTutarRevizeDinamik] = useState("");
   const [tutarRevizeDinamikId, setTutarRevizeDinamikId] = useState(0);
   const [tutarRevizeDinamikEski, setTutarRevizeDinamikEski] = useState(null);
-
+  const [pageLink, setPageLink] = useState("")
   const [islemdetay, setislemdetay] = useState([]);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const dispatch = useDispatch()
 
   const odemeType = {
     odemeBekleyen: "/bekleyen",
@@ -86,8 +86,6 @@ const App = ({ navigation }) => {
     onayBekleyen: "/onay-bekleyen",
     all: "/all"
   }
-
-  const [pageLink, setPageLink] = useState("")
 
   useEffect(() => {
 
@@ -215,7 +213,7 @@ const App = ({ navigation }) => {
     } else {
       data_ = getState
     }
-    return { data_, text }
+    return { data_}
   }
 
   async function islemOnay() {
@@ -252,19 +250,11 @@ const App = ({ navigation }) => {
 
   }
 
-  function opacityMethod(headerStr, rol_, rol_user) {
-    if (headerStr.includes("Şantiye")) {
-      if (rol_.includes(rol_user) || rol_user.includes(rol_admin_) || rol_user.includes("santiye-sefi")) {
-        return true
-      } else {
-        return false
-      }
+  function opacityMethod(rol_, rol_user) {
+    if (rol_.includes(rol_user) || rol_user.includes(rol_admin_)) {
+      return true
     } else {
-      if (rol_.includes(rol_user) || rol_user.includes(rol_admin_)) {
-        return true
-      } else {
-        return false
-      }
+      return false
     }
   }
 
@@ -273,65 +263,34 @@ const App = ({ navigation }) => {
     if (onayStatus === 0) {
       return <>
         <LabelOptionsBtn disabled_={rol_user.includes(rol_I_) ? true : false}
-          opacity_={opacityMethod(headerStr, rol_, rol_user) ? 1 : 0.4}
+          opacity_={opacityMethod(rol_, rol_user) ? 1 : 0.4}
           label1={headerStr}
           onClickNo={() => {
-            if (headerStr.includes("Şantiye")) {
-              if (rol_.includes(rol_user) || rol_user.includes(rol_admin_) || rol_user.includes("santiye-sefi")) {
-                setislemdetay([{
-                  p1: rol_,
-                  p2: rolStatus,
-                  p3: 0,
-                  p4: "İşlem Uyarısı",
-                  p5: "İşlemi Reddetmek istediğinizden eminmisiniz ?",
-                }])
-                setredSebebi("")
-                setmodalIslemOnayRed(true)
-                return
-              }
-            } else {
-              if (rol_.includes(rol_user) || rol_user.includes(rol_admin_)) {
-                setislemdetay([{
-                  p1: rol_,
-                  p2: rolStatus,
-                  p3: 0,
-                  p4: "İşlem Uyarısı",
-                  p5: "İşlemi Reddetmek istediğinizden eminmisiniz ?",
-                }])
-                setredSebebi("")
-                setmodalIslemOnayRed(true)
-                return
-              }
-
+            if (rol_.includes(rol_user) || rol_user.includes(rol_admin_)) {
+              setislemdetay([{
+                p1: rol_,
+                p2: rolStatus,
+                p3: 0,
+                p4: "İşlem Uyarısı",
+                p5: "İşlemi Reddetmek istediğinizden eminmisiniz ?",
+              }])
+              setredSebebi("")
+              setmodalIslemOnayRed(true)
+              return
             }
             alert("yetkisiz giriş")
           }}
           onClickYes={() => {
-            if (headerStr.includes("Şantiye")) {
-              if (rol_.includes(rol_user) || rol_user.includes(rol_admin_) || rol_user.includes("santiye-sefi")) {
-                setislemdetay([{
-                  p1: rol_,
-                  p2: rolStatus,
-                  p3: 1,
-                  p4: "İşlem Uyarısı",
-                  p5: "İşlemi Onaylamak istediğinizden eminmisiniz ?",
-                }])
-                setmodalIslemOnay(true)
-                return
-              }
-            } else {
-              if (rol_.includes(rol_user) || rol_user.includes(rol_admin_)) {
-                setislemdetay([{
-                  p1: rol_,
-                  p2: rolStatus,
-                  p3: 1,
-                  p4: "İşlem Uyarısı",
-                  p5: "İşlemi Onaylamak istediğinizden eminmisiniz ?",
-                }])
-
-                setmodalIslemOnay(true)
-                return
-              }
+            if (rol_.includes(rol_user) || rol_user.includes(rol_admin_)) {
+              setislemdetay([{
+                p1: rol_,
+                p2: rolStatus,
+                p3: 1,
+                p4: "İşlem Uyarısı",
+                p5: "İşlemi Onaylamak istediğinizden eminmisiniz ?",
+              }])
+              setmodalIslemOnay(true)
+              return
             }
             alert("yetkisiz giriş")
 
@@ -345,20 +304,10 @@ const App = ({ navigation }) => {
       }
 
       return <>
-        <LabelNormalTwo lWd='30%' wd={20} mb={20} label1={headerStr} label2={msg + "\n" + date} colors__={onayStatus !== 2 ? colors_.color_green : colors_.color_red}></LabelNormalTwo >
+        <LabelNormalTwo lWd='37%' wd={20} mb={20} label1={headerStr} label2={msg + "\n" + date} colors__={onayStatus !== 2 ? colors_.color_green : colors_.color_red}></LabelNormalTwo >
       </>
     }
 
-  }
-
-  const dispatch = useDispatch()
-
-  function userBtnAdd() {
-    if (user_rol(usersR) === "santiye-muhasebe" || user_rol(usersR) === "mali-kontrol" || user_rol(usersR) === rol_admin_) {
-      return true
-    } else {
-      return false
-    }
   }
 
   function userBtnDel() {
@@ -379,8 +328,6 @@ const App = ({ navigation }) => {
       setmodalalert(true)
     }, 100);
   }
-
-  const [refreshing, setRefreshing] = useState(false);
 
   const onRefresh = () => {
     setRefreshing(true)
@@ -456,29 +403,23 @@ const App = ({ navigation }) => {
     }))
   }
 
+  const addClick = useCallback(() => { dispatch(ActionsReducer_.set_odeme([{ status: true }])) }, [])
+
+  const onChangeText = useCallback((text) => {
+    const { data_ } = searchState(text, columns.santiye_ad, odemelerList)
+    setFilteredDataSource(data_)
+    setSearch(text)
+  }, [search])
+
   return <SafeAreaView style={style_.viewParent}>
 
-    <LActionBar add={userBtnAdd()} navigation={navigation} label={drawerLabel.OdemeListesi} addClick={() => {
-      // navigation.navigate(drawerName.OdemeEkle, { id: 0 })
-      setTimeout(() => {
-        userBtnAdd() && dispatch(ActionsReducer_.set_odeme([{ status: true }]))
-      }, 100)
-    }} />
+    <LActionBar add={userBtnAdd(usersR)} navigation={navigation} label={drawerLabel.OdemeListesi} addClick={addClick} />
 
     <View style={style_.containerBody}>
 
       <View style={{ alignItems: 'flex-end', justifyContent: 'flex-end', width: '100%', height: (user_rol(usersR) !== rol_admin_ && user_rol(usersR) !== rol_I_) ? 90 : 60 }}>
 
-        <InputBoxSearch
-          searchParamA={"Proje Ara"}
-          searchValue={search} searchFunc={(text) => {
-            const { data_, text_ } = searchState(text, columns.santiye_ad, odemelerList)
-            setFilteredDataSource(data_)
-            setSearch(text_)
-          }}
-
-          sc={false}
-          img={imagesearch()} />
+        <InputBoxSearch searchParamA={"Proje Ara"} searchValue={search} searchFunc={onChangeText} />
 
         {(user_rol(usersR) !== rol_admin_ && user_rol(usersR) !== rol_I_) && <OdemelerTop dataSize={loading_ ? 0 : filteredDataSource.length} e_={toplabelStat[4].data} a_={toplabelStat[0].data} b_={toplabelStat[1].data} c_={toplabelStat[2].data} d_={toplabelStat[3].data} ce_={() => { topClick(4) }} ca_={() => { topClick(0) }} cb_={() => { topClick(1) }} cc_={() => { topClick(2) }} cd_={() => { topClick(3) }} ></OdemelerTop>}
 
@@ -581,7 +522,8 @@ const App = ({ navigation }) => {
 
             {redSonuclari(odemeOnay, "finans")}
             {redSonuclari(odemeOnay, "malikontrol")}
-            {redSonuclari(odemeOnay, "santiye")}
+            {redSonuclari(odemeOnay, "santiye")}{/* santiye-muhasebe */}
+            {redSonuclari(odemeOnay, "santiyesefi")}
             {redSonuclari(odemeOnay, "satinalma")}
             {redSonuclari(odemeOnay, "teknikofis")}
             {redSonuclari(odemeOnay, "yonetim1")}
@@ -742,7 +684,9 @@ const App = ({ navigation }) => {
 
           <View style={{ backgroundColor: colors_.color_white, alignContent: 'center', alignItems: 'center', padding: 10, width: '100%', height: '100%' }}>
 
-            {getOnay("Şantiye", "santiye-muhasebe", user_rol(usersR), Number(odemeOnay[columns.santiye_onay]), odemeOnay[columns.santiye_onay_kadi], odemeOnay[columns.santiye_onay_tarih], 0)}
+            {getOnay("Şantiye Muhasebe", "santiye-muhasebe", user_rol(usersR), Number(odemeOnay[columns.santiye_onay]), odemeOnay[columns.santiye_onay_kadi], odemeOnay[columns.santiye_onay_tarih], 0)}
+
+            {getOnay("Şantiye Şefi", "santiye-sefi", user_rol(usersR), Number(odemeOnay[columns.santiyesefi_onay]), odemeOnay[columns.santiyesefi_onay_kadi], odemeOnay[columns.santiyesefi_onay_tarih], 0)}
 
             {getOnay("Teknik Ofis", "teknik-ofis", user_rol(usersR), Number(odemeOnay[columns.teknikofis_onay]), odemeOnay[columns.teknikofis_onay_kadi], odemeOnay[columns.teknikofis_onay_tarih], 0)}
 

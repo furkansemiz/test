@@ -1,6 +1,7 @@
 import { columns } from '../config/ApiTablesCol';
 import "intl";
 import "intl/locale-data/jsonp/tr";
+import { useCallback } from 'react';
 
 const dataPaymentMounth = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"]
 
@@ -36,7 +37,7 @@ function searchState(text, targetColName, getState) {
     } else {
         data_ = getState
     }
-    return { data_, text }
+    return { data_ }
 }
 
 const user_id = (state) => { return state[0][columns.record][columns.user_id] }
@@ -68,7 +69,7 @@ function searchStateMulti(text, targetColNameA, targetColNameB, getState) {
     } else {
         data_ = getState
     }
-    return { data_, text }
+    return { data_ }
 }
 
 const rol_admin_ = "admin"
@@ -98,8 +99,8 @@ const odemeType = [
 ]
 
 const formatNumber = (numbers) => {
-    let _newnumber=numbers.replace(/\./g, "").replace(/\,/g, "")
-    let _news= _newnumber.split('').reverse().join('')
+    let _newnumber = numbers.replace(/\./g, "").replace(/\,/g, "")
+    let _news = _newnumber.split('').reverse().join('')
     console.log("newnumber : ", Number(_news));
 
     // return Intl.NumberFormat({
@@ -108,7 +109,26 @@ const formatNumber = (numbers) => {
     //   }).format(Number(_newnumber));
 };
 
+
+const userBtnAdd = useCallback((usersR) => {
+    if (user_rol(usersR) === "santiye-sefi" || user_rol(usersR) === "santiye-muhasebe" || user_rol(usersR) === "mali-kontrol" || user_rol(usersR) === rol_admin_) {
+        return true
+    } else {
+        return false
+    }
+}, [])
+
+const btnActionAdd = useCallback((usersR) => {
+    if (user_rol(usersR) === rol_I_) {
+        return false
+    } else {
+        return true
+    }
+}, [])
+
 export {
+    btnActionAdd,
+    userBtnAdd,
     odemeType,
     formModelOdeme,
     dataPaymentMounth,

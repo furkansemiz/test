@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { View, StyleSheet, FlatList, Modal, Dimensions, Platform, RefreshControl, SafeAreaView } from 'react-native';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import { View, StyleSheet, FlatList, Modal, Dimensions, Platform, RefreshControl, SafeAreaView, Text } from 'react-native';
 import LActionBar from "../components/LActionBar";
 import LActionBarDetails from "../components/LActionBarDetails";
 
@@ -25,7 +25,7 @@ import { compBorder } from '../staticData/SizeStyle';
 import { getFirmalarAll, setDellGlobal, setFirmaAdd } from '../config/ApiHelper';
 import { columns } from '../config/ApiTablesCol';
 import { urls } from '../config/ApiUrl';
-import { rol_I_, searchStateMulti, strParser, user_rol, user_token } from '../staticData/StaticVariableMethod';
+import { btnActionAdd, rol_I_, searchStateMulti, strParser, user_rol, user_token } from '../staticData/StaticVariableMethod';
 
 
 const App = ({ navigation }) => {
@@ -50,7 +50,13 @@ const App = ({ navigation }) => {
   const [firmaVkn, setfirmaVkn] = React.useState("");
   const [firmalar, setFirmalar] = useState([])
 
+  useLayoutEffect(() => {
+    console.log("useLayoutEffect");
+  })
+
   useEffect(() => {
+    console.log("useEffect");
+
     const subscribeFocus = navigation.addListener('focus', async () => {
 
       setLoading(true)
@@ -123,28 +129,28 @@ const App = ({ navigation }) => {
     setTimeout(() => {
       getFirmalarAll_()
     }, 1000)
-  };
+  }
+
+  const addClick = useCallback(() => {
+    setmodalEditMode(false)
+    setmodalAddData(true)
+  }, [])
+
+  const searchFunc = useCallback((text) => {
+    const { data_} = searchStateMulti(text, columns.firma_ad, columns.firma_vkn, firmalar)
+    setFilteredDataSource(data_)
+    setSearch(text)
+  }, [search])
 
   return <SafeAreaView style={style_.viewParent}>
 
-    <LActionBar add={user_rol(usersR) === rol_I_ ? false : true} navigation={navigation} label={drawerLabel.Firmalar} addClick={() => {
-      setmodalEditMode(false)
-      setmodalAddData(true)
-    }} />
+    <LActionBar add={btnActionAdd(usersR)} navigation={navigation} label={drawerLabel.Firmalar} addClick={addClick} />
 
     <View style={style_.containerBody}>
 
       <View style={style_.containerTop}>
 
-        <InputBoxSearch
-          searchParamA={"Firma Ara"}
-          searchValue={search} searchFunc={(text) => {
-            const { data_, text_ } = searchStateMulti(text, columns.firma_ad, columns.firma_vkn, firmalar)
-            setFilteredDataSource(data_)
-            setSearch(text_)
-          }}
-          sc={false}
-          img={imagesearch()} />
+        <InputBoxSearch searchParamA={"Firma Ara"} searchValue={search} searchFunc={searchFunc} />
 
       </View>
 
@@ -198,7 +204,7 @@ const App = ({ navigation }) => {
       animationType="slide"
       visible={modalAddData}
       onRequestClose={() => { }}>
-      <SafeAreaView style={style_.viewContainer }>
+      <SafeAreaView style={style_.viewContainer}>
 
         <LActionBarDetails
           editMode={modalEditMode}

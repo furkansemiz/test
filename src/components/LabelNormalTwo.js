@@ -21,7 +21,7 @@ const App = ({ lWd = '40%', price = false, wd = 40, label1, label2, color1 = col
 
   return <>
     <View style={{ ...styleView }}>
-      <Text style={{ ...styleLabel, width: lWd,  opacity: 0.9, textAlign: 'left', color: color1 }}>{label1}</Text>
+      <Text style={{ ...styleLabel,width: lWd,  opacity: 0.9, textAlign: 'left', color: color1 }}>{label1}</Text>
       <Text style={{ ...styleLabel, flex: 1, opacity: 0.9, textAlign: 'right', color: colors__ }}>{label2}</Text>
     </View>
   </>

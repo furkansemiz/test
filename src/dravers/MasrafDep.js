@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, StyleSheet, FlatList, Modal, Dimensions, Platform, RefreshControl, SafeAreaView } from 'react-native';
 import LActionBar from "../components/LActionBar";
 import LActionBarDetails from "../components/LActionBarDetails";
@@ -24,7 +24,7 @@ import { compBorder } from '../staticData/SizeStyle';
 import { getDepartmanlarAll, setDellGlobal, setDepartmanAdd } from '../config/ApiHelper';
 import { columns } from '../config/ApiTablesCol';
 import { urls } from '../config/ApiUrl';
-import { rol_I_, searchState, user_rol, user_token } from '../staticData/StaticVariableMethod'
+import { btnActionAdd, rol_I_, searchState, user_rol, user_token } from '../staticData/StaticVariableMethod'
 import { style_ } from '../staticData/Style';
 
 const App = ({ navigation }) => {
@@ -121,26 +121,26 @@ const App = ({ navigation }) => {
     }, 1000)
   };
 
+  const addClick = useCallback(() => {
+    setmodalEditMode(false)
+    setmodalAddData(true)
+  }, [])
+
+  const searchFunc = useCallback((text) => {
+    const { data_ } = searchState(text, columns.departman_adi, departmanlar)
+    setFilteredDataSource(data_)
+    setSearch(text)
+  }, [search])
+
   return <SafeAreaView style={style_.viewContainer}>
 
-    <LActionBar add={user_rol(usersR) === rol_I_ ? false : true} navigation={navigation} label={drawerLabel.MasrafDep} addClick={() => {
-      setmodalEditMode(false)
-      setmodalAddData(true)
-    }} />
+    <LActionBar add={btnActionAdd(usersR)} navigation={navigation} label={drawerLabel.MasrafDep} addClick={addClick} />
 
     <View style={style_.containerBody}>
 
       <View style={style_.containerTop}>
 
-        <InputBoxSearch
-          searchParamA={"Masraf Departmanı Ara"}
-          searchValue={search} searchFunc={(text) => {
-            const { data_, text_ } = searchState(text, columns.departman_adi, departmanlar)
-            setFilteredDataSource(data_)
-            setSearch(text_)
-          }}
-          sc={false}
-          img={imagesearch()} />
+        <InputBoxSearch searchParamA={"Masraf Departmanı Ara"} searchValue={search} searchFunc={searchFunc} />
 
       </View>
 

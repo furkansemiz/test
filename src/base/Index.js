@@ -1,29 +1,11 @@
-
-
-import React, { useCallback, useEffect, useState } from 'react';
-
-import { useDispatch, useSelector } from 'react-redux';
-
-import { CardStyleInterpolators, createStackNavigator } from '@react-navigation/stack';
-import { ActionsReducer_ } from '../store/actionState/ActionsReducer';
+import React, { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import Dravers from "../dravers/Index";
-import { colors_ } from '../staticData/ColorStyle';
-import { getObjectToArray2, getToken, setFilePostTest } from '../config/ApiHelper';
 import Login from "../dravers/Login";
-import Register from "../dravers/Register";
 import PushNotification from "react-native-push-notification";
-import { TextInputMask } from 'react-native-masked-text'
 import DocumentPicker, { types } from 'react-native-document-picker'
-
-import { launchCamera } from 'react-native-image-picker';
-
-import { View, Image, AppState, Modal, StyleSheet, Button, Text, FlatList, ScrollView, Dimensions, Platform, TouchableOpacity, SafeAreaView, BackHandler } from 'react-native';
 import LActionBarDetails from "../components/LActionBarDetails";
 import ModalSelectFiles from "../components/ModalSelectFiles";
-
 import Prp from "../components/Prp";
-import { lang_ } from '../staticData/tr';
-import { imagedel, imageupload } from '../staticData/ImagePath';
 import LabelNormal from "../components/LabelNormal";
 import BtnOne from "../components/BtnOne";
 import ModalAlert from "../components/ModalAlert";
@@ -31,18 +13,26 @@ import DropdownP from "../components/DropdownP";
 import InputBoxNormal from "../components/InputBoxNormal";
 import LabelDetails from "../components/LabelDetails";
 import DateTimePickerModal from "react-native-modal-datetime-picker";
+import moment from 'moment';
 import CheckBox from '@react-native-community/checkbox';
-
+import messaging from '@react-native-firebase/messaging';
+import { launchCamera } from 'react-native-image-picker';
+import { useDispatch, useSelector } from 'react-redux';
+import { CardStyleInterpolators, createStackNavigator } from '@react-navigation/stack';
+import { ActionsReducer_ } from '../store/actionState/ActionsReducer';
+import { colors_ } from '../staticData/ColorStyle';
+import { getObjectToArray2, getToken, setFilePostTest } from '../config/ApiHelper';
+import { TextInputMask } from 'react-native-masked-text'
+import { imagedel, imageupload } from '../staticData/ImagePath';
+import { View, Image, AppState, Modal, Text, FlatList, ScrollView, Dimensions, Platform, TouchableOpacity, SafeAreaView, BackHandler } from 'react-native';
+import { lang_ } from '../staticData/tr';
 import { formModelOdeme, odemeType, user_id, user_name, user_rol } from '../staticData/StaticVariableMethod';
 import { PERMISSIONS, RESULTS, requestMultiple } from 'react-native-permissions';
 import { line } from '../components/Line';
 import { compBorder, compOpacity, lblSize } from '../staticData/SizeStyle';
 import { columns } from '../config/ApiTablesCol';
-import moment from 'moment';
 import { getFieldId, getFieldName, getObjectToArray, getmasrafMerDepAll, setOdeme } from '../config/ApiHelper';
 import { linkPrefix, urls } from '../config/ApiUrl';
-import messaging from '@react-native-firebase/messaging';
-import { NavigationContainer } from '@react-navigation/native';
 import { style_ } from '../staticData/Style';
 
 const Stack = createStackNavigator()
@@ -52,45 +42,34 @@ function App({ navigation }) {
     const { usersR } = useSelector(state => state.usersR);
     const { pageOdemeR } = useSelector(state => state.pageOdemeR);
     const { usersToken } = useSelector(state => state.usersToken);
-    const [loadingSplash, setLoadingSplash] = useState(false)
     const [loadingText, setLoadingText] = useState(lang_.loading)
+    const [filesPath, setfilesPath] = useState([])
+    const [filesDelete, setFilesDelete] = useState([])
+    const [dinamikdata, setdinamikdata] = useState([formModelOdeme])
+    const [masrafDep, setMasrafDep] = useState([])
+    const [masrafMer, setMasrafMer] = useState([])
+    const [masrafMerTemp, setMasrafMerTemp] = useState([])
+    const [projeler, setProjeler] = useState([])
+    const [dinamikMasrafDep, setdinamikMasrafDep] = useState(0)
+    const [projeId, setProjeId] = useState(0)
+    const [itemId, setItemId] = useState(0)
+    const [filesSize, setFilesSize] = useState(0)
+    const [isDatePickerVisible, setDatePickerVisibility] = useState(false);
+    const [loading_, setLoading] = useState(false)
+    const [modalalert, setmodalalert] = useState(false)
+    const [modalalertfinish, setmodalalertfinish] = useState(false)
+    const [modalyesnoupdatedel, setmodalyesnoupdatedel] = useState(false)
+    const [modalAddData, setmodalAddData] = useState(false)
+    const [loadingSplash, setLoadingSplash] = useState(false)
+    const [check_, setCheck_] = useState(false)
     const [_token, setToken] = useState(null)
     const [_tokenFirebase, setTokenFirebase] = useState(null)
+    const [modalalertmsg, setmodalalertmsg] = useState("")
+    const [projeKodu, setProjeKodu] = useState("")
+    const [santiyeSef, setSantiyeSef] = useState("")
+    const [modalalertmsgLocal, setmodalalertmsgLocal] = useState("")
+
     const dispatch = useDispatch()
-
-    function splashCreate() {
-        setLoadingSplash(true)
-        setToken(null)
-        getToken_()
-    }
-
-    async function getToken_() {
-        const result = await getToken()
-
-
-        setToken(result)
-
-        console.log("Token WebApi : ", result);
-
-        messaging().getToken().then((token) => {
-            console.log("Token Firebase : ", token)
-            setTokenFirebase(token)
-        })
-
-        messaging().onMessage(remoteMessage => {
-            PushNotification.localNotification({
-                channelId: "fcm_fallback_notification_channel",
-                title: remoteMessage.notification.title,
-                message: remoteMessage.notification.body,
-            });
-        })
-
-        dispatch(ActionsReducer_.set_token(result))
-        setTimeout(() => {
-            setLoadingSplash(false)
-        }, 2000)
-
-    }
 
     useEffect(() => {
 
@@ -100,14 +79,7 @@ function App({ navigation }) {
 
         splashCreate()
 
-        const handleAppStateChange = (nextAppState) => {
-            if (nextAppState === 'active') {
-                splashCreate()
-            } else {
-                // //console.log("background clear : ");
-                // dispatch(ActionsReducer_.set_odeme_clear())
-            }
-        };
+        const handleAppStateChange = (nextAppState) => { nextAppState === 'active' && splashCreate() };
 
         return () => {
             backHandler.remove()
@@ -115,7 +87,6 @@ function App({ navigation }) {
         };
 
     }, [navigation])
-
 
     useEffect(() => {
         if (pageOdemeR.length > 0) {
@@ -129,34 +100,43 @@ function App({ navigation }) {
         }
     }, [pageOdemeR])
 
+    useEffect(() => {
+        const newdata = getObjectToArray2(masrafMer, columns.masraf_adi, dinamikMasrafDep)
+        setMasrafMerTemp(() => {
+            return newdata
+        })
+    }, [dinamikMasrafDep])
 
-    const [loading_, setLoading] = useState(false)
-    const [modalalert, setmodalalert] = useState(false)
-    const [modalalertfinish, setmodalalertfinish] = useState(false)
-    const [modalyesnoupdatedel, setmodalyesnoupdatedel] = useState(false)
-    const [modalAddData, setmodalAddData] = useState(false)
-    const [check_, setCheck_] = useState(false)
-    const [modalalertmsg, setmodalalertmsg] = useState("")
-    const [modalalertmsgLocal, setmodalalertmsgLocal] = useState("")
+    function splashCreate() {
+        setLoadingSplash(true)
+        setToken(null)
+        getToken_()
+    }
 
-    const [filesPath, setfilesPath] = useState([])
-    const [filesDelete, setFilesDelete] = useState([])
-    const [filesSize, setFilesSize] = useState(0)
+    async function getToken_() {
+        const result = await getToken()
 
-    const [dinamikdata, setdinamikdata] = useState([formModelOdeme])
-    const [dinamikMasrafDep, setdinamikMasrafDep] = useState(0)
-    const [projeId, setProjeId] = useState(0)
-    const [projeKodu, setProjeKodu] = useState("")
-    const [santiyeSef, setSantiyeSef] = useState("")
+        setToken(result)
 
-    const [masrafDep, setMasrafDep] = useState([])
-    const [masrafMer, setMasrafMer] = useState([])
-    const [masrafMerTemp, setMasrafMerTemp] = useState([])
-    const [projeler, setProjeler] = useState([])
+        messaging().getToken().then((token) => { setTokenFirebase(token) })
 
-    const [itemId, setItemId] = useState(0)
+        messaging().onMessage(remoteMessage => {
+            PushNotification.localNotification({
+                channelId: "fcm_fallback_notification_channel",
+                title: remoteMessage.notification.title,
+                message: remoteMessage.notification.body,
+            });
+        })
 
-    const [isDatePickerVisible, setDatePickerVisibility] = useState(false);
+        messaging().onNotificationOpenedApp(message => {
+            console.log("message start: ", message);
+        })
+
+        dispatch(ActionsReducer_.set_token(result))
+        setTimeout(() => {
+            setLoadingSplash(false)
+        }, 2000)
+    }
 
     const hideDatePicker = () => {
         setDatePickerVisibility(false);
@@ -387,7 +367,6 @@ function App({ navigation }) {
 
             if (statuses[PERMISSIONS.ANDROID.READ_EXTERNAL_STORAGE] === RESULTS.GRANTED) { getfileselect() }
 
-
         } catch (err) {
             console.warn(err);
         }
@@ -429,13 +408,6 @@ function App({ navigation }) {
         filesizeadd(data.length)
     }
 
-    useEffect(() => {
-        const newdata = getObjectToArray2(masrafMer, columns.masraf_adi, dinamikMasrafDep)
-        setMasrafMerTemp(() => {
-            return newdata
-        })
-    }, [dinamikMasrafDep])
-
     return <>
         {
             loadingSplash ? <Modal
@@ -470,11 +442,11 @@ function App({ navigation }) {
 
                             }} label={"Ödeme Ekle"} />
 
-                            <View style={style_.viewParent }>
+                            <View style={{ width: '100%', height: '100%', justifyContent: 'center', alignItems: 'center', padding: 10 }}>
 
                                 <ScrollView nestedScrollEnabled={true} scrollIndicatorInsets={{ right: 1 }} style={{ width: '100%', marginBottom: 50 }}>
 
-                                    <View style={style_.viewContainer }>
+                                    <View style={style_.viewContainer}>
 
                                         <LabelNormal label1={"Genel Bilgiler"} fw='normal' fontsize={lblSize.labelSizeSmX} op={compOpacity.opac} mb={compBorder.mrgBottomComplete}></LabelNormal>
 
@@ -569,7 +541,7 @@ function App({ navigation }) {
                                 visible={modalAddData}
                                 onRequestClose={() => { }}>
 
-                                <SafeAreaView style={style_.viewContainer }>
+                                <SafeAreaView style={style_.viewContainer}>
 
                                     <LActionBarDetails delClick={() => { }} fw='bold' navigation={() => { setmodalAddData(false) }} label={"Ödemeyi Tamamla"} />
 
@@ -582,7 +554,7 @@ function App({ navigation }) {
                                                 renderItem={({ item }) => {
                                                     return <View key={item.id}>
 
-                                                        <LabelDetails color_={colors_.color_theme} label1={"Ödeme " + (item.id + 1)} img={imagedel()} mb={10} onClick={() => {
+                                                        <LabelDetails imageStatus={(Number(item.id) < dinamikdata.length - 1) ? false : true} color_={colors_.color_theme} label1={"Ödeme " + (item.id + 1)} img={imagedel()} mb={10} onClick={() => {
 
                                                             if (dinamikdata.length === 1) {
                                                                 formDel(santiyeSef)
@@ -591,8 +563,8 @@ function App({ navigation }) {
 
                                                             setdinamikdata((prevState) => {
                                                                 const newData = prevState.filter((items) => {
-                                                                    if (item.id !== dinamikdata.length - 1) {
-                                                                        return item
+                                                                    if (items.id !== dinamikdata.length - 1) {
+                                                                        return items
                                                                     }
                                                                 })
                                                                 return newData
