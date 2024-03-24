@@ -14,7 +14,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { ActionsReducer_ } from '../store/actionState/ActionsReducer';
 import { drawerLabel, drawerName } from '../staticData/tablesModel';
 import { imageexit, imagefirma, imagekullanici, imagelogo, imagemdep, imagemmas, imageodeme, imagesantiye } from '../staticData/ImagePath';
-import { rol_I_, rol_admin_, strParser, user_name, user_rol } from '../staticData/StaticVariableMethod';
+import { roles, strParser, user_name, user_rol } from '../staticData/StaticVariableMethod';
 import { colors_ } from '../staticData/ColorStyle';
 import { lblSize } from '../staticData/SizeStyle';
 
@@ -80,19 +80,19 @@ function App() {
               fontWeight: '500',
               fontSize: lblSize.labelSizeSm,
               color: colors_.color_red, color: "black", opacity: 0.7
-            }}>Rol : {strParser(user_rol(usersR),25) === rol_I_ ? "Gözetleme Modu" : strParser(user_rol(usersR), 25)}</Text>
+            }}>Rol : {strParser(user_rol(usersR), 25) === roles.rol_I_ ? "Gözetleme Modu" : strParser(user_rol(usersR), 25)}</Text>
           </View>
 
         </View>
 
         {menuElements(imageodeme(), drawerLabel.OdemeListesi, () => props.navigation.navigate(drawerName.OdemeListesi))}
 
-        {(user_rol(usersR) === rol_admin_ || user_rol(usersR) === rol_I_) && menuElements(imagekullanici(), drawerLabel.Kullanicilar, () => props.navigation.navigate(drawerName.Kullanicilar))}
-        {(user_rol(usersR) === rol_admin_ || user_rol(usersR) === rol_I_) && menuElements(imagefirma(), drawerLabel.Firmalar, () => props.navigation.navigate(drawerName.Firmalar))}
-        {(user_rol(usersR) === rol_admin_ || user_rol(usersR) === rol_I_) && menuElements(imagesantiye(), drawerLabel.Santiyeler, () => props.navigation.navigate(drawerName.Santiyeler))}
-        {(user_rol(usersR) === rol_admin_ || user_rol(usersR) === rol_I_) && menuElements(imagemdep(), drawerLabel.MasrafDep, () => props.navigation.navigate(drawerName.MasrafDep))}
-        {(user_rol(usersR) === rol_admin_ || user_rol(usersR) === rol_I_) && menuElements(imagemmas(), drawerLabel.MasrafMer, () => props.navigation.navigate(drawerName.MasrafMer))}
-        {(user_rol(usersR) === rol_admin_ || user_rol(usersR) === rol_I_) && menuElements(imagefirma(), drawerLabel.KullaniciProjeEkle, () => props.navigation.navigate(drawerName.KullaniciProjeEkle))}
+        {user_rol(usersR) === roles.rol_Admin_ && menuElements(imagekullanici(), drawerLabel.Kullanicilar, () => props.navigation.navigate(drawerName.Kullanicilar))}
+        {user_rol(usersR) === roles.rol_Admin_ && menuElements(imagefirma(), drawerLabel.Firmalar, () => props.navigation.navigate(drawerName.Firmalar))}
+        {user_rol(usersR) === roles.rol_Admin_ && menuElements(imagesantiye(), drawerLabel.Santiyeler, () => props.navigation.navigate(drawerName.Santiyeler))}
+        {user_rol(usersR) === roles.rol_Admin_ && menuElements(imagemdep(), drawerLabel.MasrafDep, () => props.navigation.navigate(drawerName.MasrafDep))}
+        {user_rol(usersR) === roles.rol_Admin_ && menuElements(imagemmas(), drawerLabel.MasrafMer, () => props.navigation.navigate(drawerName.MasrafMer))}
+        {user_rol(usersR) === roles.rol_Admin_ && menuElements(imagefirma(), drawerLabel.KullaniciProjeEkle, () => props.navigation.navigate(drawerName.KullaniciProjeEkle))}
 
         {menuElements(imageexit(), drawerLabel.Exit, () => showConfirmDialog(props))}
 

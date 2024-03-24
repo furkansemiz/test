@@ -2,6 +2,7 @@
 const columns = {
     id: "id",
     odeme_id: "odeme_id",
+    odemeId:"odemeId",
     _token: "_token",
     odemePartId: "odemePartID",
     device_token: "device_token",
@@ -61,7 +62,9 @@ const columns = {
     eskiTutar: "eskiTutar",
     odemeDetay_tutar: "tutar",
     odemeDetay_cek_vade: "cek_vade",
+    odemeDetay_cekvade: "cekvade",
     odemeDetay_cek_no: "cek_no",
+    odemeDetay_cekno: "cekno",
     odeme_onay: "odeme_onay",
 
     odeme_id: "odeme_id",

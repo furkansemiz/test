@@ -41,6 +41,7 @@ const urls =
 
     _token: "https://alpuygulama.com/token",
     remotefilepath: "https://alpuygulama.com/",
+
     kullanici_rolleri: "kullanici-rolleri",
     sehirler: "sehirler",
     login: "giris-yap",
@@ -49,8 +50,9 @@ const urls =
     odeme_onay: "odeme-onay",
     odeme_red: "odeme-red",
     odeme_sil: "odeme-sil/",
-    odeme_tutar_revize:"admin/odeme-fiyat-revize"
-
+    odeme_get_id: "odeme/",
+    odeme_tutar_revize:"admin/odeme-fiyat-revize",
+    odeme_cek_revize:"admin/odeme-cek-revize"
 }
 
 export {

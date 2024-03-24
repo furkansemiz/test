@@ -25,7 +25,7 @@ import { compBorder } from '../staticData/SizeStyle';
 import { getFirmalarAll, setDellGlobal, setFirmaAdd } from '../config/ApiHelper';
 import { columns } from '../config/ApiTablesCol';
 import { urls } from '../config/ApiUrl';
-import { btnActionAdd, rol_I_, searchStateMulti, strParser, user_rol, user_token } from '../staticData/StaticVariableMethod';
+import { btnActionAdd,  searchStateMulti, strParser, user_rol, user_token } from '../staticData/StaticVariableMethod';
 
 
 const App = ({ navigation }) => {
@@ -172,7 +172,7 @@ const App = ({ navigation }) => {
               return <>
                 <LCard key={item.id}>
 
-                  <LabelDetails imageStatus={user_rol(usersR) === rol_I_ ? false : true} mb={compBorder.mrgBottomComplete} label1={"#" + (item.id + 1)} onClick={() => {
+                  <LabelDetails mb={compBorder.mrgBottomComplete} label1={"#" + (item.id + 1)} onClick={() => {
                     setDinamikData(item)
                     setmodalyesnoupdatedel(true)
                   }}></LabelDetails>

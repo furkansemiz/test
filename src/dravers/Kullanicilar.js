@@ -27,7 +27,7 @@ import { getKullaniciAll, setDellGlobal, setKullaniciAdd } from '../config/ApiHe
 import { columns } from '../config/ApiTablesCol';
 import { urls } from '../config/ApiUrl';
 import { compBorder, compOpacity, lblSize } from '../staticData/SizeStyle';
-import { btnActionAdd, rol_I_, searchStateMulti, strParser, user_rol, user_token } from '../staticData/StaticVariableMethod';
+import { btnActionAdd, searchStateMulti, strParser, user_rol, user_token } from '../staticData/StaticVariableMethod';
 import { style_ } from '../staticData/Style';
 
 const App = ({ navigation }) => {
@@ -178,7 +178,7 @@ const App = ({ navigation }) => {
               return <>
                 <LCard key={item.id}>
 
-                  <LabelDetailsImg imageStatus={user_rol(usersR) === rol_I_ ? false : true} img={imagekullanici()} label1={"Kullanıcı Bilgileri"} onClick={() => {
+                  <LabelDetailsImg img={imagekullanici()} label1={"Kullanıcı Bilgileri"} onClick={() => {
                     setDinamikData(item)
                     setmodalyesnoupdatedel(true)
                   }}></LabelDetailsImg>

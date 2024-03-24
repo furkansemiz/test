@@ -27,7 +27,7 @@ import { compBorder, compOpacity, lblSize } from '../staticData/SizeStyle';
 import { getFieldId, getFieldName, getObjectToArray, getSantiyeAll, setDellGlobal, setSantiyeAdd } from '../config/ApiHelper';
 import { columns } from '../config/ApiTablesCol';
 import { urls } from '../config/ApiUrl';
-import { btnActionAdd, rol_I_, searchStateMulti, strParser, user_rol, user_token } from '../staticData/StaticVariableMethod';
+import { btnActionAdd,  searchStateMulti,  user_token } from '../staticData/StaticVariableMethod';
 import { style_ } from '../staticData/Style';
 
 const App = ({ navigation }) => {
@@ -181,7 +181,7 @@ const App = ({ navigation }) => {
               return <>
                 <LCard key={item.id}>
 
-                  <LabelDetailsImg imageStatus={user_rol(usersR) === rol_I_ ? false : true} img={imagesantiye()} label1={"Şantiye Bilgileri"} onClick={() => {
+                  <LabelDetailsImg img={imagesantiye()} label1={"Şantiye Bilgileri"} onClick={() => {
                     setDinamikData(item)
                     setmodalyesnoupdatedel(true)
                   }}></LabelDetailsImg>

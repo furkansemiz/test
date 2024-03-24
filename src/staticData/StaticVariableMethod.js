@@ -48,33 +48,33 @@ const user_name = (state) => { return state[0][columns.record][columns.user_name
 
 const user_token = (state) => { return state[0][columns.user_token] }
 
-function searchStateMulti(text, targetColNameA, targetColNameB, getState) {
-    let data_
-    if (text) {
-
-        const newData = getState.filter(function (item) {
-
-            let itemDataColA = item[targetColNameA] ? item[targetColNameA].toUpperCase() : ''.toUpperCase();
-            let textDataColA = text.toUpperCase();
-
-            let itemDataColB = item[targetColNameB] ? item[targetColNameB].toUpperCase() : ''.toUpperCase();
-            let textDataColB = text.toUpperCase();
-
-            if (itemDataColA.indexOf(textDataColA) > -1) { return itemDataColA.indexOf(textDataColA) > -1; }
-
-            if (itemDataColB.indexOf(textDataColB) > -1) { return itemDataColB.indexOf(textDataColB) > -1; }
-
-        })
-        data_ = newData
-    } else {
-        data_ = getState
-    }
-    return { data_ }
+const roles = {
+    rol_Admin_: "admin",
+    rol_I_: "izleyici",
+    rol_S_Sefi_: "santiye-sefi",
+    rol_S_Mhsb_: "santiye-muhasebe",
+    rol_T_Ofis_: "teknik-ofis",
+    rol_Satin_Alma_: "satin-alma",
+    rol_Mali_Kontrol_: "mali-kontrol",
+    rol_Yntm_1_: "yonetici1",
+    rol_Yntm_2_: "yonetici2",
+    rol_Yntm_3_: "yonetici3",
+    rol_Finans_: "finans"
 }
 
-const rol_admin_ = "admin"
-
-const rol_I_ = "izleyici"
+const rolesTag = { 
+    rol_admin_: "Admin",
+    rol_I_: "Gözetleme Modu",
+    rol_S_Sefi_: "Şantiye Şefi",
+    rol_S_Mhsb_: "Şantiye Muhasebe",
+    rol_T_Ofis_: "Teknik Ofis",
+    rol_Satin_Alma_: "Satın Alma",
+    rol_Mali_Kontrol_: "Mali Kontrol",
+    rol_Yntm_1_: "Yönetim 1",
+    rol_Yntm_2_: "Yönetim 2",
+    rol_Yntm_3_: "Yönetim 3",
+    rol_Finans_: "Finans"
+}
 
 const formModelOdeme = {
     id: 0,
@@ -111,7 +111,7 @@ const formatNumber = (numbers) => {
 
 
 const userBtnAdd = useCallback((usersR) => {
-    if (user_rol(usersR) === "santiye-sefi" || user_rol(usersR) === "santiye-muhasebe" || user_rol(usersR) === "mali-kontrol" || user_rol(usersR) === rol_admin_) {
+    if (user_rol(usersR) === roles.rol_S_Sefi_ || user_rol(usersR) === roles.rol_S_Mhsb_|| user_rol(usersR) === roles.rol_Mali_Kontrol_ || user_rol(usersR) === roles.rol_Admin_) {
         return true
     } else {
         return false
@@ -119,14 +119,40 @@ const userBtnAdd = useCallback((usersR) => {
 }, [])
 
 const btnActionAdd = useCallback((usersR) => {
-    if (user_rol(usersR) === rol_I_) {
+    if (user_rol(usersR) === roles.rol_I_) {
         return false
     } else {
         return true
     }
 }, [])
 
+function searchStateMulti(text, targetColNameA, targetColNameB, getState) {
+    let data_
+    if (text) {
+
+        const newData = getState.filter(function (item) {
+
+            let itemDataColA = item[targetColNameA] ? item[targetColNameA].toUpperCase() : ''.toUpperCase();
+            let textDataColA = text.toUpperCase();
+
+            let itemDataColB = item[targetColNameB] ? item[targetColNameB].toUpperCase() : ''.toUpperCase();
+            let textDataColB = text.toUpperCase();
+
+            if (itemDataColA.indexOf(textDataColA) > -1) { return itemDataColA.indexOf(textDataColA) > -1; }
+
+            if (itemDataColB.indexOf(textDataColB) > -1) { return itemDataColB.indexOf(textDataColB) > -1; }
+
+        })
+        data_ = newData
+    } else {
+        data_ = getState
+    }
+    return { data_ }
+}
+
 export {
+    roles,
+    rolesTag,
     btnActionAdd,
     userBtnAdd,
     odemeType,
@@ -141,8 +167,6 @@ export {
     user_rol,
     user_name,
     user_token,
-    rol_admin_,
-    rol_I_,
     formatNumber
 }
 

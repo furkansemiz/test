@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import LActionBar from "../components/LActionBar";
 import LActionBarDetails from "../components/LActionBarDetails";
 import ImageViewer from 'react-native-image-zoom-viewer';
@@ -10,6 +10,7 @@ import LabelNormalTwo from "../components/LabelNormalTwo";
 import LabelNormal from "../components/LabelNormal";
 import LabelDetails from "../components/LabelDetails";
 import BtnTwo from "../components/BtnTwo";
+import BtnTwoLeft from "../components/BtnTwoLeft";
 import BtnOne from "../components/BtnOne";
 import LabelOptionsBtn from "../components/LabelOptionsBtn";
 import ModalYesNo from "../components/ModalYesNo";
@@ -17,23 +18,24 @@ import ModalUpdDel from "../components/ModalUpdDel";
 import ModalAlert from "../components/ModalAlert";
 import DataNull from "../components/DataNull";
 import InputBoxNormal from "../components/InputBoxNormal";
-import { BackHandler } from 'react-native';
+import DateTimePickerModal from "react-native-modal-datetime-picker";
+
 import { colors_ } from '../staticData/ColorStyle';
 import { line } from '../components/Line';
-import { lblSize } from '../staticData/SizeStyle';
+import { compOpacity, lblSize } from '../staticData/SizeStyle';
 import { columns } from '../config/ApiTablesCol';
 import { TextInputMask } from 'react-native-masked-text'
-import { getFieldName, getIslemler, setDellGlobalGet, setOdemeOnay, setToken, setTutarRevize_ } from '../config/ApiHelper';
+import { getFieldName, getIslemler, getOdeme, setCekRevize_, setDellGlobalGet, setOdemeOnay, setTutarRevize_ } from '../config/ApiHelper';
 import { linkPrefix, urls } from '../config/ApiUrl';
 import { useDispatch, useSelector } from 'react-redux';
-import { rol_I_, rol_admin_, searchStateMulti, strParser, userBtnAdd, user_id, user_rol, user_token } from '../staticData/StaticVariableMethod';
+import { roles, rolesTag, strParser, userBtnAdd, user_id, user_rol, user_token } from '../staticData/StaticVariableMethod';
 import { ActionsReducer_ } from '../store/actionState/ActionsReducer';
 import { style_ } from '../staticData/Style';
 import { View, Text, FlatList, Modal, ScrollView, Linking, Dimensions, RefreshControl, TouchableOpacity, ActivityIndicator, SafeAreaView } from 'react-native';
 import { drawerLabel } from '../staticData/tablesModel';
-import { imagesearch } from '../staticData/ImagePath';
 import { lang_ } from '../staticData/tr';
-import { TextInput, Button } from 'react-native-paper';
+import messaging from '@react-native-firebase/messaging';
+import moment from 'moment';
 
 const App = ({ navigation }) => {
 
@@ -53,12 +55,15 @@ const App = ({ navigation }) => {
   const [modalIslemOnayRed, setmodalIslemOnayRed] = useState(false)
   const [modalyesnoupdatedel, setmodalyesnoupdatedel] = useState(false)
   const [modalZoomView, setmodalZoom] = useState(false)
+  const [modalOdemeNotification, setModalOdemeNotification] = useState(false)
   const [dinamiklink, setdinamiklink] = useState("")
   const [modalalert, setmodalalert] = useState(false)
   const [modalalertlira, setmodalalertlira] = useState(false)
   const [modalalertmsg, setmodalalertmsg] = useState("")
   const [modalalertmsglira, setmodalalertmsglira] = useState("")
   const [dinamikData, setDinamikData] = useState([])
+  const [dinamikDataOdeme, setDinamikDataOdeme] = useState([])
+  const [dinamikDataNotification, setDinamikDataNotification] = useState([])
   const [dinamikDataid, setDinamikDataid] = useState(0)
   const [search, setSearch] = React.useState("");
   const [redSebebi, setredSebebi] = React.useState("");
@@ -68,15 +73,26 @@ const App = ({ navigation }) => {
   const [departmanlar, setdepartmanlar] = useState([]);
   const [masraflar, setmasraflar] = useState([]);
   const [kullanicilar, setkullanicilar] = useState([]);
+
+  const [cekRevizeNew, setCekRevizeNew] = useState("");
+  const [cekVadeRevizeNew, setCekVadeRevizeNew] = useState("");
+  const [isDatePickerVisible, setDatePickerVisibility] = useState(false);
+
+  const [cekRevize, setCekRevize] = useState(false);
+  const [cekRevizeDinamikId, setCekRevizeDinamikId] = useState(0);
+
   const [tutarRevize, setTutarRevize] = useState(false);
   const [tutarRevizeDinamik, setTutarRevizeDinamik] = useState("");
   const [tutarRevizeDinamikId, setTutarRevizeDinamikId] = useState(0);
   const [tutarRevizeDinamikEski, setTutarRevizeDinamikEski] = useState(null);
+
   const [pageLink, setPageLink] = useState("")
   const [islemdetay, setislemdetay] = useState([]);
   const [refreshing, setRefreshing] = useState(false);
 
   const dispatch = useDispatch()
+
+  const dateFormat = "YYYY-MM-DD"
 
   const odemeType = {
     odemeBekleyen: "/bekleyen",
@@ -89,18 +105,47 @@ const App = ({ navigation }) => {
 
   useEffect(() => {
 
-    const subscribeFocus = navigation.addListener('focus', async () => {
+    navigation.addListener('focus', async () => {
       setLoading(true)
-      getOperation(user_rol(usersR) === rol_admin_ ? odemeType.all : odemeType.odemeBekleyen)
+      getOperation(user_rol(usersR) === roles.rol_Admin_ ? odemeType.all : odemeType.odemeBekleyen)
     })
-    const subscribeBlur = navigation.addListener('blur', () => { })
 
-    return () => {
-      subscribeFocus()
-      subscribeBlur()
-    }
+    navigation.addListener('blur', () => { })
+
+    notificationConfigure()
 
   }, [navigation])
+
+  const notificationConfigure = useCallback(() => {
+
+    // PushNotification.localNotification({
+    //   channelId: "fcm_fallback_notification_channel",
+    //   title: remoteMessage.notification.title,
+    //   message: remoteMessage.notification.body,
+    // });
+
+    messaging().onMessage(remoteMessage => notifyView(remoteMessage.data))
+
+    messaging().onNotificationOpenedApp(remoteMessage => notifyView(remoteMessage.data))
+
+    messaging().getInitialNotification().then(remoteMessage => remoteMessage && notifyView(remoteMessage.data))
+
+  }, [])
+
+  async function notifyView(data) {
+    const resp = await getOdeme(urls.odeme_get_id + data[columns.odemeId])
+    setmodalIslemOnay(false)
+    setmodalIslemOnayRed(false)
+    setmodalZoom(false)
+    setmodalalert(false)
+    setmodalalertlira(false)
+    setmodalyesno(false)
+    setmodalyesnoupdatedel(false)
+    setDinamikDataNotification(data)
+    setDinamikDataOdeme([resp[columns.record]])
+  }
+
+  useEffect(() => { dinamikDataOdeme.length > 0 && setModalOdemeNotification(() => { return true }) }, [dinamikDataOdeme])
 
   function getLink(params) {
     return linkPrefix + "odemeler/" + user_id(usersR) + params
@@ -121,7 +166,7 @@ const App = ({ navigation }) => {
       setdepartmanlar(() => { return resp[2] })
       setkullanicilar(() => { return resp[3] })
 
-      console.log("resp[0] : ", resp[0]);
+      // console.log("resp[0] : ", resp[0]);
 
       // console.log("resp o : ", resp[0]);
       setLoading(() => { return false })
@@ -134,8 +179,8 @@ const App = ({ navigation }) => {
 
       setRefreshing(false);
 
-      const getT = await setToken()
-      getT === 0 ? BackHandler.exitApp() : console.log("get T sistem açık...")
+      // const getT = await setToken()
+      // getT === 0 ? BackHandler.exitApp() : console.log("get T sistem açık...")
 
     } catch (error) {
       setLoading(false)
@@ -213,7 +258,7 @@ const App = ({ navigation }) => {
     } else {
       data_ = getState
     }
-    return { data_}
+    return { data_ }
   }
 
   async function islemOnay() {
@@ -250,23 +295,17 @@ const App = ({ navigation }) => {
 
   }
 
-  function opacityMethod(rol_, rol_user) {
-    if (rol_.includes(rol_user) || rol_user.includes(rol_admin_)) {
-      return true
-    } else {
-      return false
-    }
-  }
+  const opacityMethod = (rol_, rol_user) => (rol_.includes(rol_user) || rol_user.includes(roles.rol_Admin_)) ? true : false
 
   function getOnay(headerStr, rol_, rol_user, onayStatus, user, date, rolStatus) {
 
     if (onayStatus === 0) {
       return <>
-        <LabelOptionsBtn disabled_={rol_user.includes(rol_I_) ? true : false}
+        <LabelOptionsBtn disabled_={rol_user.includes(roles.rol_I_) ? true : false}
           opacity_={opacityMethod(rol_, rol_user) ? 1 : 0.4}
           label1={headerStr}
           onClickNo={() => {
-            if (rol_.includes(rol_user) || rol_user.includes(rol_admin_)) {
+            if (rol_.includes(rol_user) || rol_user.includes(roles.rol_Admin_)) {
               setislemdetay([{
                 p1: rol_,
                 p2: rolStatus,
@@ -281,7 +320,7 @@ const App = ({ navigation }) => {
             alert("yetkisiz giriş")
           }}
           onClickYes={() => {
-            if (rol_.includes(rol_user) || rol_user.includes(rol_admin_)) {
+            if (rol_.includes(rol_user) || rol_user.includes(roles.rol_Admin_)) {
               setislemdetay([{
                 p1: rol_,
                 p2: rolStatus,
@@ -311,7 +350,7 @@ const App = ({ navigation }) => {
   }
 
   function userBtnDel() {
-    if (user_rol(usersR) === "santiye-sefi" || user_rol(usersR) === "santiye-muhasebe" || user_rol(usersR) === rol_admin_) {
+    if (user_rol(usersR) === roles.rol_S_Sefi_ || user_rol(usersR) === roles.rol_S_Mhsb_ || user_rol(usersR) === roles.rol_Admin_) {
       return true
     } else {
       return false
@@ -366,8 +405,6 @@ const App = ({ navigation }) => {
                 // Platform.OS === 'android' ? Linking.openURL(driveAppUrl) : Linking.openURL(fileUrl)
                 Linking.openURL("https://alpuygulama.com/pdf/" + dinamikDataid + "/" + index)
               }
-
-
             }}>
               <Text style={{ textAlign: 'center', textDecorationLine: 'underline' }}>Gör</Text>
             </TouchableOpacity>
@@ -411,17 +448,158 @@ const App = ({ navigation }) => {
     setSearch(text)
   }, [search])
 
+  const onayListColor = (status) => {
+    switch (status) {
+      case 0:
+        return colors_.color_black
+      case 1:
+        return colors_.color_green
+      case 2:
+        return colors_.color_red
+      case 3:
+        return colors_.color_green
+    }
+  }
+
+  const onayList = (item) => {
+    return <View style={{ width: '100%', justifyContent: 'space-between' }}>
+      <Text style={{
+        marginBottom: 10,
+        fontSize: lblSize.labelSizeSm,
+        color: colors_.color_black,
+        fontWeight: '500'
+      }}>Onaylar</Text>
+
+      <View style={{ justifyContent: 'flex-start', alignItems: 'center', width: '100%' }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', width: '100%', marginBottom: 10, }}>
+          <Text style={{ fontSize: 11, color: colors_.color_black, fontWeight: '500', color: onayListColor(Number(item[columns.santiye_onay])) }}>{rolesTag.rol_S_Mhsb_}</Text>
+          <Text style={{ fontSize: 11, color: colors_.color_black, fontWeight: '500', color: onayListColor(Number(item[columns.santiyesefi_onay])) }}>{rolesTag.rol_S_Sefi_}</Text>
+          <Text style={{ fontSize: 11, color: colors_.color_black, fontWeight: '500', color: onayListColor(Number(item[columns.teknikofis_onay])) }}>{rolesTag.rol_T_Ofis_}</Text>
+          <Text style={{ fontSize: 11, color: colors_.color_black, fontWeight: '500', color: onayListColor(Number(item[columns.satinalma_onay])) }}>{rolesTag.rol_Satin_Alma_}</Text>
+        </View>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', width: '100%', marginBottom: 10, }}>
+          <Text style={{ fontSize: 11, color: colors_.color_black, fontWeight: '500', color: onayListColor(Number(item[columns.yonetim1_onay])) }}>{rolesTag.rol_Yntm_1_}</Text>
+          <Text style={{ fontSize: 11, color: colors_.color_black, fontWeight: '500', color: onayListColor(Number(item[columns.yonetim2_onay])) }}>{rolesTag.rol_Yntm_2_}</Text>
+          <Text style={{ fontSize: 11, color: colors_.color_black, fontWeight: '500', color: onayListColor(Number(item[columns.yonetim3_onay])) }}>{rolesTag.rol_Yntm_3_}</Text>
+          <Text style={{ fontSize: 11, color: colors_.color_black, fontWeight: '500', color: onayListColor(Number(item[columns.finans_onay])) }}>{rolesTag.rol_Finans_}</Text>
+        </View>
+      </View>
+    </View>
+  }
+
+  const flatCard = (item) => {
+    return <LCard key={item.id}>
+      <LabelDetails imageStatus={user_rol(usersR) === roles.rol_I_ ? false : true} label1={"Ödeme Talep Formu"} onClick={() => {
+        setDinamikData([item])
+        setmodalyesnoupdatedel(true)
+      }} />
+
+      {line()}
+
+      <LabelNormalTwo lWd='25%' label1={"Proje Adı"} label2={item[columns.proje][columns.santiye_ad]} colors__={colors_.color_theme}></LabelNormalTwo>
+      <LabelNormalTwo lWd='25%' label1={"Firma Adı"} label2={item[columns.firma][columns.firma_ad]} colors__={colors_.color_theme}></LabelNormalTwo>
+      <LabelNormalTwo lWd='50%' label1={"Talep Tarihi"} label2={item[columns.odemeler_talep_tarihi]} colors__={colors_.color_theme}></LabelNormalTwo>
+      <LabelNormalTwo lWd='50%' label1={"Talebi Oluşturan"} label2={item[columns.talebi_olusturan_user][columns.user_name]} colors__={colors_.color_theme}></LabelNormalTwo>
+      <LabelNormalTwo lWd='40%' label1={"Ödeme Yapılacak Firma"} label2={firmalarigetir(item)} colors__={colors_.color_theme}></LabelNormalTwo>
+
+      {(user_rol(usersR) === roles.rol_Yntm_3_ || user_rol(usersR) === roles.rol_I_) && onayList(item[columns.odeme_onay])}
+
+      <LabelNormalTwo lWd='50%' label1={"Tutar"} label2={setmoney(toplamlarigetir(item)) + " TL"} colors__={colors_.color_theme}></LabelNormalTwo>
+      <View style={{ marginBottom: -10, marginRight: -20, width: '100%', flexDirection: 'row', justifyContent: 'flex-end' }}>
+        <BtnTwo label={"Detaylı Gör"} onClick={() => {
+          if (item[columns.files] !== "" && item[columns.files] !== null) {
+            setodemeDetayFiles(item[columns.files])
+          } else {
+            setodemeDetayFiles([])
+          }
+          setDinamikDataid(item.id)
+          setodemeOnay(item[columns.odeme_onay])
+          setodemeDetay(item[columns.odeme_part])
+          setdetails(true)
+        }}></BtnTwo>
+      </View>
+
+    </LCard>
+  }
+
+  const notifyCard = useCallback((item, notification) => {
+    return <LCard>
+
+      <LabelNormal label1={"Uyarı : " + notification.title} fw='normal' fontsize={lblSize.labelSizeSmX} op={compOpacity.opac} mb={10}></LabelNormal>
+      <LabelNormal cb='red' label1={"Mesaj : " + notification.body} fw='normal' fontsize={lblSize.labelSizeSmX} op={compOpacity.opac} mb={20}></LabelNormal>
+
+      <LabelDetails imageStatus={false} label1={"Ödeme Talep Formu"} onClick={() => {
+        setDinamikData([item])
+        setmodalyesnoupdatedel(true)
+      }} />
+
+      {line()}
+
+
+      <LabelNormalTwo lWd='25%' label1={"Proje Adı"} label2={item[columns.proje][columns.santiye_ad]} colors__={colors_.color_theme}></LabelNormalTwo>
+      <LabelNormalTwo lWd='25%' label1={"Firma Adı"} label2={item[columns.firma][columns.firma_ad]} colors__={colors_.color_theme}></LabelNormalTwo>
+      <LabelNormalTwo lWd='50%' label1={"Talep Tarihi"} label2={item[columns.odemeler_talep_tarihi]} colors__={colors_.color_theme}></LabelNormalTwo>
+      <LabelNormalTwo lWd='50%' label1={"Talebi Oluşturan"} label2={item[columns.talebi_olusturan_user][columns.user_name]} colors__={colors_.color_theme}></LabelNormalTwo>
+      <LabelNormalTwo lWd='40%' label1={"Ödeme Yapılacak Firma"} label2={firmalarigetir(item)} colors__={colors_.color_theme}></LabelNormalTwo>
+
+      {(user_rol(usersR) === roles.rol_Yntm_3_ || user_rol(usersR) === roles.rol_I_) && onayList(item[columns.odeme_onay])}
+
+      <LabelNormalTwo lWd='50%' label1={"Tutar"} label2={setmoney(toplamlarigetir(item)) + " TL"} colors__={colors_.color_theme}></LabelNormalTwo>
+
+      <View style={{ marginBottom: -12, width: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+
+        <View style={{ flex: 1, left: -10 }}>
+          <BtnTwoLeft wd={100} label={"Kapat"} onClick={() => {
+            setModalOdemeNotification(false)
+          }}></BtnTwoLeft>
+        </View>
+
+        <View style={{ right: -10, flex: 1, justifyContent: 'flex-end', flexDirection: 'row' }}>
+          <BtnTwo wd={100} label={"Detaylı Gör"} onClick={() => {
+            if (item[columns.files] !== "" && item[columns.files] !== null) {
+              setodemeDetayFiles(item[columns.files])
+            } else {
+              setodemeDetayFiles([])
+            }
+            setDinamikDataid(item.id)
+            setodemeOnay(item[columns.odeme_onay])
+            setodemeDetay(item[columns.odeme_part])
+            setdetails(true)
+          }}></BtnTwo>
+        </View>
+
+      </View>
+    </LCard >
+  }, [dinamikDataOdeme])
+
+  const hideDatePicker = () => {
+    setDatePickerVisibility(false);
+  };
+
+  const handleConfirm = (date) => {
+    setCekVadeRevizeNew(moment(date).format(dateFormat))
+    setodemeDetay((prevstate) => prevstate.filter((item_) => {
+
+      if (item_.id === cekRevizeDinamikId) {
+        item_['cek_vade'] = moment(date).format(dateFormat)
+      }
+
+      return item_
+    }))
+    hideDatePicker();
+  }
+
   return <SafeAreaView style={style_.viewParent}>
 
     <LActionBar add={userBtnAdd(usersR)} navigation={navigation} label={drawerLabel.OdemeListesi} addClick={addClick} />
 
     <View style={style_.containerBody}>
 
-      <View style={{ alignItems: 'flex-end', justifyContent: 'flex-end', width: '100%', height: (user_rol(usersR) !== rol_admin_ && user_rol(usersR) !== rol_I_) ? 90 : 60 }}>
+      <View style={{ alignItems: 'flex-end', justifyContent: 'flex-end', width: '100%', height: (user_rol(usersR) !== roles.rol_Admin_ && user_rol(usersR) !== roles.rol_I_) ? 90 : 60 }}>
 
         <InputBoxSearch searchParamA={"Proje Ara"} searchValue={search} searchFunc={onChangeText} />
 
-        {(user_rol(usersR) !== rol_admin_ && user_rol(usersR) !== rol_I_) && <OdemelerTop dataSize={loading_ ? 0 : filteredDataSource.length} e_={toplabelStat[4].data} a_={toplabelStat[0].data} b_={toplabelStat[1].data} c_={toplabelStat[2].data} d_={toplabelStat[3].data} ce_={() => { topClick(4) }} ca_={() => { topClick(0) }} cb_={() => { topClick(1) }} cc_={() => { topClick(2) }} cd_={() => { topClick(3) }} ></OdemelerTop>}
+        {(user_rol(usersR) !== roles.rol_Admin_ && user_rol(usersR) !== roles.rol_I_) && <OdemelerTop dataSize={loading_ ? 0 : filteredDataSource.length} e_={toplabelStat[4].data} a_={toplabelStat[0].data} b_={toplabelStat[1].data} c_={toplabelStat[2].data} d_={toplabelStat[3].data} ce_={() => { topClick(4) }} ca_={() => { topClick(0) }} cb_={() => { topClick(1) }} cc_={() => { topClick(2) }} cd_={() => { topClick(3) }} ></OdemelerTop>}
 
       </View>
 
@@ -432,47 +610,11 @@ const App = ({ navigation }) => {
 
         {
           filteredDataSource && <FlatList
-            refreshControl={
-              <RefreshControl
-                refreshing={refreshing}
-                onRefresh={onRefresh}
-              />
-            }
+            refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
             data={filteredDataSource}
             style={{ flex: 1, width: '100%' }}
             renderItem={({ item, index }) => {
-              return <>
-                <LCard key={item.id}>
-                  <LabelDetails imageStatus={user_rol(usersR) === rol_I_ ? false : true} label1={"Ödeme Talep Formu"} onClick={() => {
-                    setDinamikData([item])
-                    setmodalyesnoupdatedel(true)
-                  }} />
-
-                  {line()}
-
-                  <LabelNormalTwo lWd='25%' label1={"Proje Adı"} label2={item[columns.proje][columns.santiye_ad]} colors__={colors_.color_theme}></LabelNormalTwo>
-                  <LabelNormalTwo lWd='25%' label1={"Firma Adı"} label2={item[columns.firma][columns.firma_ad]} colors__={colors_.color_theme}></LabelNormalTwo>
-                  <LabelNormalTwo lWd='50%' label1={"Talep Tarihi"} label2={item[columns.odemeler_talep_tarihi]} colors__={colors_.color_theme}></LabelNormalTwo>
-                  <LabelNormalTwo lWd='50%' label1={"Talebi Oluşturan"} label2={item[columns.talebi_olusturan_user][columns.user_name]} colors__={colors_.color_theme}></LabelNormalTwo>
-                  <LabelNormalTwo lWd='40%' label1={"Ödeme Yapılacak Firma"} label2={firmalarigetir(item)} colors__={colors_.color_theme}></LabelNormalTwo>
-                  <LabelNormalTwo lWd='50%' label1={"Tutar"} label2={setmoney(toplamlarigetir(item)) + " TL"} colors__={colors_.color_theme}></LabelNormalTwo>
-
-                  <View style={{ marginBottom: -10, marginRight: -20, width: '100%', flexDirection: 'row', justifyContent: 'flex-end' }}>
-                    <BtnTwo label={"Detaylı Gör"} onClick={() => {
-                      if (item[columns.files] !== "" && item[columns.files] !== null) {
-                        setodemeDetayFiles(item[columns.files])
-                      } else {
-                        setodemeDetayFiles([])
-                      }
-                      setDinamikDataid(item.id)
-                      setodemeOnay(item[columns.odeme_onay])
-                      setodemeDetay(item[columns.odeme_part])
-                      setdetails(true)
-                    }}></BtnTwo>
-                  </View>
-
-                </LCard>
-              </>
+              return flatCard(item)
             }}
             keyExtractor={item => item.id}
             ListHeaderComponent={() => <></>}
@@ -520,19 +662,19 @@ const App = ({ navigation }) => {
 
             {line()}
 
-            {redSonuclari(odemeOnay, "finans")}
-            {redSonuclari(odemeOnay, "malikontrol")}
-            {redSonuclari(odemeOnay, "santiye")}{/* santiye-muhasebe */}
-            {redSonuclari(odemeOnay, "santiyesefi")}
-            {redSonuclari(odemeOnay, "satinalma")}
-            {redSonuclari(odemeOnay, "teknikofis")}
-            {redSonuclari(odemeOnay, "yonetim1")}
-            {redSonuclari(odemeOnay, "yonetim2")}
-            {redSonuclari(odemeOnay, "yonetim3")}
+            {redSonuclari(odemeOnay, roles.rol_Finans_)}
+            {redSonuclari(odemeOnay, roles.rol_Mali_Kontrol_)}
+            {redSonuclari(odemeOnay, roles.rol_S_Mhsb_)}{/* santiye-muhasebe */}
+            {redSonuclari(odemeOnay, roles.rol_S_Sefi_)}
+            {redSonuclari(odemeOnay, roles.rol_Satin_Alma_)}
+            {redSonuclari(odemeOnay, roles.rol_T_Ofis_)}
+            {redSonuclari(odemeOnay, roles.rol_Yntm_1_)}
+            {redSonuclari(odemeOnay, roles.rol_Yntm_2_)}
+            {redSonuclari(odemeOnay, roles.rol_Yntm_3_)}
 
-            <LabelNormal mb={10} fontsize={14} label1={"Ödeme Detayları"}></LabelNormal>
+            <LabelNormal mb={10} fontsize={lblSize.labelSizeSm} label1={"Ödeme Detayları"}></LabelNormal>
 
-            {odemeDetayFiles.length > 0 && <LabelNormal cb={colors_.color_theme} mb={10} fontsize={14} label1={"Dosyalar"}></LabelNormal>}
+            {odemeDetayFiles.length > 0 && <LabelNormal cb={colors_.color_theme} mb={10} fontsize={lblSize.labelSizeSm} label1={"Dosyalar"}></LabelNormal>}
 
             {
               getFiles(odemeDetayFiles)
@@ -541,9 +683,7 @@ const App = ({ navigation }) => {
             {
 
               odemeDetay && odemeDetay.map((item, index) => {
-                console.log("eski tutar : ", item[columns.eskiTutar]);
-                console.log("yeni tutar : ", item[columns.odemeDetay_tutar]);
-                console.log("id : ", item[columns.id]);
+
                 return <View style={{ marginBottom: 15, borderBottomWidth: 0.5 }} key={item.id}>
 
                   <LabelNormal mb={10} cb={colors_.color_theme} fontsize={14} label1={(index + 1) + ". Ödeme"} onClick={() => { alert('details') }}></LabelNormal>
@@ -551,9 +691,110 @@ const App = ({ navigation }) => {
                   <LabelNormalTwo lWd='40%' wd={25} label1={"Masraf Departmanı"} label2={getFieldName(departmanlar, Number(item[columns.odemeDetay_masraf_departmani]), columns.departman_adi)} colors__={colors_.color_theme}></LabelNormalTwo>
                   <LabelNormalTwo lWd='40%' wd={25} label1={"Masraf Merkezi"} label2={getFieldName(masraflar, item[columns.odemeDetay_masraf_merkezi], columns.masraf_adi)} colors__={colors_.color_theme}></LabelNormalTwo>
                   <LabelNormalTwo lWd='40%' wd={25} label1={"Ödeme Yapılacak Şahıs/Firma"} label2={item[columns.odemeDetay_alici_unvan]} colors__={colors_.color_theme}></LabelNormalTwo>
-                  <LabelNormalTwo lWd='40%' wd={25} label1={"Banka"} label2={item[columns.odemeDetay_banka_adi]} colors__={colors_.color_theme}></LabelNormalTwo>
-                  <LabelNormalTwo lWd='40%' wd={25} label1={"IBAN"} label2={item[columns.odemeDetay_alici_iban]} colors__={colors_.color_theme}></LabelNormalTwo>
-                  <LabelNormalTwo lWd='40%' wd={25} label1={"Ödeme Açıklaması"} label2={item[columns.odemeDetay_aciklama]} colors__={colors_.color_theme}></LabelNormalTwo>
+                  <LabelNormalTwo lWd='20%' wd={25} label1={"Banka"} label2={item[columns.odemeDetay_banka_adi]} colors__={colors_.color_theme}></LabelNormalTwo>
+                  <LabelNormalTwo lWd='20%' wd={25} label1={"IBAN"} label2={item[columns.odemeDetay_alici_iban]} colors__={colors_.color_theme}></LabelNormalTwo>
+
+                  {(item[columns.odemeDetay_odeme_turu] === "cek" && !cekRevize) && <LabelNormalTwo lWd='20%' wd={25} label1={"Çek Vade"} label2={item[columns.odemeDetay_cek_vade]} colors__={colors_.color_theme}></LabelNormalTwo>}
+                  {(item[columns.odemeDetay_odeme_turu] === "cek" && !cekRevize) && <LabelNormalTwo lWd='20%' wd={25} label1={"Çek No"} label2={item[columns.odemeDetay_cek_no]} colors__={colors_.color_theme}></LabelNormalTwo>}
+
+                  {item[columns.odemeDetay_odeme_turu] === "cek" && cekRevize && cekRevizeDinamikId === item[columns.id] && <>
+
+                    <LabelNormal label1={"Çek Tarihi Seçiniz"} fontsize={lblSize.labelSizeSmX} op={compOpacity.opac} ></LabelNormal>
+
+                    <TouchableOpacity style={{ flexDirection: 'row', justifyContent: 'flex-start', alignItems: 'center', paddingLeft: 14, width: '100%', height: 40, borderRadius: 5, borderColor: colors_.color_silver_bold, marginBottom: 15, top: 5, borderWidth: 1 }}
+                      onPress={() => {
+                        setDatePickerVisibility(true)
+                      }}>
+                      <Text>
+                        {
+                          item[columns.odemeDetay_cek_vade] === "" ? moment(new Date()).format(dateFormat) : item[columns.odemeDetay_cek_vade]
+                        }
+                      </Text>
+                      <DateTimePickerModal
+                        isVisible={isDatePickerVisible}
+                        mode="date"
+                        onConfirm={handleConfirm}
+                        onCancel={hideDatePicker}
+                        locale="tr"
+                      />
+                    </TouchableOpacity>
+
+                  </>
+
+                  }
+
+                  {item[columns.odemeDetay_odeme_turu] === "cek" && cekRevize && cekRevizeDinamikId === item[columns.id] && <InputBoxNormal label={"Çek Numarası"} inputOct={(val) => { setCekRevizeNew(val) }} inputvalue={cekRevizeNew}></InputBoxNormal>}
+
+                  {
+                    (user_rol(usersR) === roles.rol_Admin_ || user_rol(usersR) === roles.rol_Finans_) && item[columns.odemeDetay_odeme_turu] === "cek" && <View style={{ top: 10, marginBottom: 20, flexDirection: 'row', width: '100%', justifyContent: 'space-between', alignContent: 'space-between', alignItems: 'center' }}>
+                      <TouchableOpacity style={{ width: 150, borderRadius: 5, backgroundColor: colors_.color_theme, justifyContent: 'center', alignItems: 'center', height: 30 }} onPress={async () => {
+
+                        if (!cekRevize) {
+
+                          setCekRevizeDinamikId(item[columns.id])
+
+                          setCekVadeRevizeNew(item[columns.odemeDetay_cek_vade])
+                          setCekRevizeNew(item[columns.odemeDetay_cek_no])
+
+                          setCekRevize(!cekRevize)
+
+                        } else {
+
+                          if (cekRevizeDinamikId !== item[columns.id]) {
+                            return
+                          }
+
+                          setodemeDetay((prevstate) => prevstate.filter((item_) => {
+
+                            if (item_.id === cekRevizeDinamikId) {
+                              item_['cek_vade'] = cekVadeRevizeNew
+                              item_['cek_no'] = cekRevizeNew
+                            }
+
+                            return item_
+                          }))
+
+                          setCekRevize(!cekRevize)
+
+                          setLoadingLira(true)
+
+                          let resp = await setCekRevize_(usersToken, cekRevizeNew, cekVadeRevizeNew, cekRevizeDinamikId, urls.odeme_cek_revize)
+
+                          if (Number(resp.sonuc) === 1) {
+                            setFilteredDataSource(odemelerList)
+                          }
+
+                          const msg = resp.msg
+
+                          resp = await getIslemler(getLink(pageLink))
+
+                          setOdemelerList(() => { return resp[0][columns.record] })
+                          setFilteredDataSource(() => { return resp[0][columns.record] })
+
+                          setLoadingLira(false)
+
+                          setTimeout(() => {
+                            setmodalalertmsglira(msg)
+                            setmodalalertlira(true)
+                          }, 100);
+                          // console.log("resp : ", resp);
+                        }
+                      }}>
+                        <Text style={{ width: '100%', color: 'white', textAlign: 'center' }}>{(cekRevize && cekRevizeDinamikId === item[columns.id]) ? "Çek Bilgileri Kaydet" : "Çek Bilgileri Düzenle"}</Text>
+                      </TouchableOpacity>
+                      {
+                        (cekRevize && cekRevizeDinamikId === item[columns.id]) && <TouchableOpacity style={{ width: 100, borderRadius: 5, backgroundColor: colors_.color_blue, justifyContent: 'center', alignItems: 'center', height: 30 }} onPress={() => {
+                          setCekRevizeDinamikId(0)
+                          setCekRevizeNew("")
+                          setCekRevize(!cekRevize)
+                        }}>
+                          <Text style={{ width: '100%', color: 'white', textAlign: 'center' }}>Vazgeç</Text>
+                        </TouchableOpacity>
+                      }
+                    </View>
+                  }
+
+                  {/* //ödeme  */}
 
                   {/* <LabelNormalTwo lWd='40%' wd={25} label1={"Ödeme Tutarı"} label2={setmoney(item[columns.odemeDetay_tutar])} colors__={colors_.color_theme}></LabelNormalTwo> */}
                   <View style={{ marginBottom: 5, flexDirection: 'row', width: '100%', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -598,8 +839,8 @@ const App = ({ navigation }) => {
                   }
 
                   {
-                    (user_rol(usersR) === rol_admin_ || user_rol(usersR) === "yonetici1" || user_rol(usersR) === "yonetici2" || user_rol(usersR) === "yonetici3") && <View style={{ top: 10, marginBottom: 20, flexDirection: 'row', width: '100%', justifyContent: 'space-between', alignContent: 'space-between', alignItems: 'center' }}>
-                      <TouchableOpacity style={{ width: 100, borderRadius: 5, backgroundColor: colors_.color_theme, justifyContent: 'center', alignItems: 'center', height: 30 }} onPress={async () => {
+                    (user_rol(usersR) === roles.rol_Admin_ || user_rol(usersR) === roles.rol_Yntm_1_ || user_rol(usersR) === roles.rol_Yntm_2_ || user_rol(usersR) === roles.rol_Yntm_3_) && <View style={{ top: 10, marginBottom: 20, flexDirection: 'row', width: '100%', justifyContent: 'space-between', alignContent: 'space-between', alignItems: 'center' }}>
+                      <TouchableOpacity style={{ width: 150, borderRadius: 5, backgroundColor: colors_.color_theme, justifyContent: 'center', alignItems: 'center', height: 30 }} onPress={async () => {
 
                         if (!tutarRevize) {
 
@@ -623,6 +864,7 @@ const App = ({ navigation }) => {
                           }
 
                           setLoadingLira(true)
+
                           let resp = await setTutarRevize_(usersToken, item[columns.id], odemeDetay[index][columns.odeme_part_tutar], "00", urls.odeme_tutar_revize)
 
                           if (Number(resp.sonuc) === 1) {
@@ -642,12 +884,12 @@ const App = ({ navigation }) => {
                             setmodalalertmsglira(msg)
                             setmodalalertlira(true)
                           }, 100);
-                          console.log("resp : ", resp);
+                          // console.log("resp : ", resp);
 
                           setTutarRevize(!tutarRevize)
                         }
                       }}>
-                        <Text style={{ width: '100%', color: 'white', textAlign: 'center' }}>{(tutarRevize && tutarRevizeDinamikId === item[columns.id]) ? "Kaydet" : "Düzenle"}</Text>
+                        <Text style={{ width: '100%', color: 'white', textAlign: 'center' }}>{(tutarRevize && tutarRevizeDinamikId === item[columns.id]) ? "Ödeme Tutar'ı Kaydet" : "Ödeme Tutar'ı Düzenle"}</Text>
                       </TouchableOpacity>
                       {
                         (tutarRevize && tutarRevizeDinamikId === item[columns.id]) && <TouchableOpacity style={{ width: 100, borderRadius: 5, backgroundColor: colors_.color_blue, justifyContent: 'center', alignItems: 'center', height: 30 }} onPress={() => {
@@ -659,6 +901,9 @@ const App = ({ navigation }) => {
                       }
                     </View>
                   }
+
+                  <LabelNormalTwo lWd='40%' wd={25} label1={"Ödeme Açıklaması"} label2={item[columns.odemeDetay_aciklama]} colors__={colors_.color_theme}></LabelNormalTwo>
+
                 </View>
               })
             }
@@ -684,23 +929,15 @@ const App = ({ navigation }) => {
 
           <View style={{ backgroundColor: colors_.color_white, alignContent: 'center', alignItems: 'center', padding: 10, width: '100%', height: '100%' }}>
 
-            {getOnay("Şantiye Muhasebe", "santiye-muhasebe", user_rol(usersR), Number(odemeOnay[columns.santiye_onay]), odemeOnay[columns.santiye_onay_kadi], odemeOnay[columns.santiye_onay_tarih], 0)}
-
-            {getOnay("Şantiye Şefi", "santiye-sefi", user_rol(usersR), Number(odemeOnay[columns.santiyesefi_onay]), odemeOnay[columns.santiyesefi_onay_kadi], odemeOnay[columns.santiyesefi_onay_tarih], 0)}
-
-            {getOnay("Teknik Ofis", "teknik-ofis", user_rol(usersR), Number(odemeOnay[columns.teknikofis_onay]), odemeOnay[columns.teknikofis_onay_kadi], odemeOnay[columns.teknikofis_onay_tarih], 0)}
-
-            {getOnay("Satın Alma", "satin-alma", user_rol(usersR), Number(odemeOnay[columns.satinalma_onay]), odemeOnay[columns.satinalma_onay_kadi], odemeOnay[columns.satinalma_onay_tarih], 0)}
-
-            {getOnay("Mali Kontrol", "mali-kontrol", user_rol(usersR), Number(odemeOnay[columns.malikontrol_onay]), odemeOnay[columns.malikontrol_onay_kadi], odemeOnay[columns.malikontrol_onay_tarih], 0)}
-
-            {getOnay("Yönetim 1", "yonetici1", user_rol(usersR), Number(odemeOnay[columns.yonetim1_onay]), odemeOnay[columns.yonetim1_onay_kadi], odemeOnay[columns.yonetim1_onay_tarih], 1)}
-
-            {getOnay("Yönetim 2", "yonetici2", user_rol(usersR), Number(odemeOnay[columns.yonetim2_onay]), odemeOnay[columns.yonetim2_onay_kadi], odemeOnay[columns.yonetim2_onay_tarih], 2)}
-
-            {getOnay("Yönetim 3", "yonetici3", user_rol(usersR), Number(odemeOnay[columns.yonetim3_onay]), odemeOnay[columns.yonetim3_onay_kadi], odemeOnay[columns.yonetim3_onay_tarih], 3)}
-
-            {getOnay("Finans", "finans", user_rol(usersR), Number(odemeOnay[columns.finans_onay]), odemeOnay[columns.finans_onay_kadi], odemeOnay[columns.finans_onay_tarih], 0)}
+            {getOnay(rolesTag.rol_S_Mhsb_, roles.rol_S_Mhsb_, user_rol(usersR), Number(odemeOnay[columns.santiye_onay]), odemeOnay[columns.santiye_onay_kadi], odemeOnay[columns.santiye_onay_tarih], 0)}
+            {getOnay(rolesTag.rol_S_Sefi_, roles.rol_S_Sefi_, user_rol(usersR), Number(odemeOnay[columns.santiyesefi_onay]), odemeOnay[columns.santiyesefi_onay_kadi], odemeOnay[columns.santiyesefi_onay_tarih], 0)}
+            {getOnay(rolesTag.rol_T_Ofis_, roles.rol_T_Ofis_, user_rol(usersR), Number(odemeOnay[columns.teknikofis_onay]), odemeOnay[columns.teknikofis_onay_kadi], odemeOnay[columns.teknikofis_onay_tarih], 0)}
+            {getOnay(rolesTag.rol_Satin_Alma_, roles.rol_Satin_Alma_, user_rol(usersR), Number(odemeOnay[columns.satinalma_onay]), odemeOnay[columns.satinalma_onay_kadi], odemeOnay[columns.satinalma_onay_tarih], 0)}
+            {getOnay(rolesTag.rol_Mali_Kontrol_, roles.rol_Mali_Kontrol_, user_rol(usersR), Number(odemeOnay[columns.malikontrol_onay]), odemeOnay[columns.malikontrol_onay_kadi], odemeOnay[columns.malikontrol_onay_tarih], 0)}
+            {getOnay(rolesTag.rol_Yntm_1_, roles.rol_Yntm_1_, user_rol(usersR), Number(odemeOnay[columns.yonetim1_onay]), odemeOnay[columns.yonetim1_onay_kadi], odemeOnay[columns.yonetim1_onay_tarih], 1)}
+            {getOnay(rolesTag.rol_Yntm_2_, roles.rol_Yntm_2_, user_rol(usersR), Number(odemeOnay[columns.yonetim2_onay]), odemeOnay[columns.yonetim2_onay_kadi], odemeOnay[columns.yonetim2_onay_tarih], 2)}
+            {getOnay(rolesTag.rol_Yntm_3_, roles.rol_Yntm_3_, user_rol(usersR), Number(odemeOnay[columns.yonetim3_onay]), odemeOnay[columns.yonetim3_onay_kadi], odemeOnay[columns.yonetim3_onay_tarih], 3)}
+            {getOnay(rolesTag.rol_Finans_, roles.rol_Finans_, user_rol(usersR), Number(odemeOnay[columns.finans_onay]), odemeOnay[columns.finans_onay_kadi], odemeOnay[columns.finans_onay_tarih], 0)}
 
             {/* </View> */}
           </View>
@@ -800,13 +1037,25 @@ const App = ({ navigation }) => {
 
     </Modal >
 
+    {
+      dinamikDataOdeme.length > 0 && <Modal
+        transparent={true}
+        style={{ position: 'absolute' }}
+        animationType="fade"
+        visible={modalOdemeNotification}
+        onRequestClose={() => { }}>
+
+        <SafeAreaView style={{ backgroundColor: "rgba(0, 0, 0, 0.5)", width: '100%', height: '100%', justifyContent: 'center', alignItems: 'center', padding: 10 }}>
+          {dinamikDataOdeme.length > 0 && notifyCard(dinamikDataOdeme[0], dinamikDataNotification)}
+        </SafeAreaView>
+      </Modal>
+    }
+
     <ModalUpdDel
       add={userBtnDel()}
       updatebtn={false}
       loading={modalyesnoupdatedel}
-      btnUpdate={() => {
-
-      }}
+      btnUpdate={() => { }}
       btnDelete={() => {
         setmodalyesnoupdatedel(false)
         setTimeout(() => {

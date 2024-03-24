@@ -4,7 +4,7 @@ import { colors_ } from '../staticData/ColorStyle';
 import { imageright } from '../staticData/ImagePath';
 import { lblSize } from '../staticData/SizeStyle';
 
-const App = ({ label, onClick }) => {
+const App = ({wd='30%', label, onClick }) => {
 
   const styleLabel = StyleSheet.create({
     fontSize: lblSize.labelSizeSm,
@@ -13,7 +13,7 @@ const App = ({ label, onClick }) => {
 
   const styleTouch = StyleSheet.create({
     height: 25,
-    width: '30%',
+    width: wd,
     backgroundColor: colors_.color_btnok,
     alignItems: 'center',
     borderTopLeftRadius: 10,

@@ -1,7 +1,6 @@
-import React, { useCallback, useEffect, useLayoutEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import Dravers from "../dravers/Index";
 import Login from "../dravers/Login";
-import PushNotification from "react-native-push-notification";
 import DocumentPicker, { types } from 'react-native-document-picker'
 import LActionBarDetails from "../components/LActionBarDetails";
 import ModalSelectFiles from "../components/ModalSelectFiles";
@@ -26,7 +25,7 @@ import { TextInputMask } from 'react-native-masked-text'
 import { imagedel, imageupload } from '../staticData/ImagePath';
 import { View, Image, AppState, Modal, Text, FlatList, ScrollView, Dimensions, Platform, TouchableOpacity, SafeAreaView, BackHandler } from 'react-native';
 import { lang_ } from '../staticData/tr';
-import { formModelOdeme, odemeType, user_id, user_name, user_rol } from '../staticData/StaticVariableMethod';
+import { formModelOdeme, odemeType, roles, user_id, user_name, user_rol } from '../staticData/StaticVariableMethod';
 import { PERMISSIONS, RESULTS, requestMultiple } from 'react-native-permissions';
 import { line } from '../components/Line';
 import { compBorder, compOpacity, lblSize } from '../staticData/SizeStyle';
@@ -44,7 +43,6 @@ function App({ navigation }) {
     const { usersToken } = useSelector(state => state.usersToken);
     const [loadingText, setLoadingText] = useState(lang_.loading)
     const [filesPath, setfilesPath] = useState([])
-    const [filesDelete, setFilesDelete] = useState([])
     const [dinamikdata, setdinamikdata] = useState([formModelOdeme])
     const [masrafDep, setMasrafDep] = useState([])
     const [masrafMer, setMasrafMer] = useState([])
@@ -94,7 +92,6 @@ function App({ navigation }) {
             formDel()
             getmasrafMerDepAll_()
             setfilesPath([])
-            setFilesDelete([])
             setFilesSize(0)
             filesizeadd(0)
         }
@@ -114,25 +111,18 @@ function App({ navigation }) {
     }
 
     async function getToken_() {
+
         const result = await getToken()
 
         setToken(result)
 
-        messaging().getToken().then((token) => { setTokenFirebase(token) })
-
-        messaging().onMessage(remoteMessage => {
-            PushNotification.localNotification({
-                channelId: "fcm_fallback_notification_channel",
-                title: remoteMessage.notification.title,
-                message: remoteMessage.notification.body,
-            });
-        })
-
-        messaging().onNotificationOpenedApp(message => {
-            console.log("message start: ", message);
+        messaging().getToken().then((token) => {
+            console.log("TOKEN : ", token);
+            setTokenFirebase(token)
         })
 
         dispatch(ActionsReducer_.set_token(result))
+
         setTimeout(() => {
             setLoadingSplash(false)
         }, 2000)
@@ -149,7 +139,7 @@ function App({ navigation }) {
 
     async function getmasrafMerDepAll_() {
 
-        const urlsProject = user_rol(usersR) === "admin" ? linkPrefix + urls.santiye_getir_all : linkPrefix + urls.kullanicinin_projelerini_getir + user_id(usersR)
+        const urlsProject = user_rol(usersR) === roles.rol_Admin_ ? linkPrefix + urls.santiye_getir_all : linkPrefix + urls.kullanicinin_projelerini_getir + user_id(usersR)
 
         const resp = await getmasrafMerDepAll(urlsProject)
         setMasrafMer(resp[0])
@@ -431,11 +421,8 @@ function App({ navigation }) {
                         {_token && usersR.length > 0 && pageOdemeR.length > 0 && _tokenFirebase && <SafeAreaView style={style_.viewContainer}>
 
                             <LActionBarDetails fw='bold' navigation={() => {
-
                                 setfilesPath([])
-                                setFilesDelete([])
                                 setFilesSize(0)
-
                                 setTimeout(() => {
                                     dispatch(ActionsReducer_.set_odeme_clear())
                                 }, 100)
@@ -469,7 +456,6 @@ function App({ navigation }) {
                                                                 data.push(item)
                                                                 return item
                                                             })
-                                                            setFilesDelete(() => { return data })
                                                             return newdata
                                                         })
 
@@ -550,7 +536,7 @@ function App({ navigation }) {
                                         {
                                             dinamikdata.length > 0 && <FlatList
                                                 data={dinamikdata}
-                                                style={{ width: '100%', marginBottom: 60 }}
+                                                style={{ flex: 1, width: '100%' }}
                                                 renderItem={({ item }) => {
                                                     return <View key={item.id}>
 
@@ -604,33 +590,6 @@ function App({ navigation }) {
 
                                                         <InputBoxNormal label={"IBAN"} inputOct={(val) => { dinamikdataregister(item.id, val, "alici_iban") }} inputvalue={dinamikdata[item.id]['alici_iban']}></InputBoxNormal>
 
-                                                        <LabelNormal label1={"Tutar"} fontsize={lblSize.labelSizeSmX} op={compOpacity.opac} ></LabelNormal>
-
-                                                        <View style={{ width: '100%', height: 40, justifyContent: 'center', alignItems: 'center', borderRadius: 5, borderWidth: 0.5, borderColor: colors_.color_silver_bold }}>
-                                                            <TextInputMask style={{ left: 10, width: '100%' }}
-                                                                type={'money'}
-                                                                options={
-                                                                    {
-                                                                        maskType: 'BRL',
-                                                                        precision: 0,
-                                                                        separator: ',',
-                                                                        delimiter: '.',
-                                                                        unit: '',
-                                                                        withDDD: true,
-                                                                        signPosition: 'beforePrefix'
-                                                                    }
-                                                                }
-
-                                                                // dont forget to set the "value" and "onChangeText" props
-                                                                value={dinamikdata[item.id]['tutar']}
-                                                                onChangeText={text => {
-                                                                    dinamikdataregister(item.id, text, "tutar")
-                                                                }}
-                                                            />
-
-                                                        </View>
-                                                        {/* <Text>{valueFormattedWithSymbol}</Text> */}
-
                                                         {dinamikdata[item.id]['odeme_turu'] === "cek" && <>
 
                                                             <LabelNormal label1={"Çek Tarihi Seçiniz"} fontsize={lblSize.labelSizeSmX} op={compOpacity.opac} ></LabelNormal>
@@ -660,6 +619,33 @@ function App({ navigation }) {
 
                                                         {dinamikdata[item.id]['odeme_turu'] === "cek" && <InputBoxNormal label={"Çek Numarası"} inputOct={(val) => { dinamikdataregister(item.id, val, "cek_no") }} inputvalue={dinamikdata[item.id]['cek_no']}></InputBoxNormal>}
 
+                                                        <LabelNormal label1={"Tutar"} fontsize={lblSize.labelSizeSmX} op={compOpacity.opac} ></LabelNormal>
+
+                                                        <View style={{ marginBottom: 10, width: '100%', height: 40, justifyContent: 'center', alignItems: 'center', borderRadius: 5, borderWidth: 0.5, borderColor: colors_.color_silver_bold }}>
+                                                            <TextInputMask style={{ left: 10, width: '100%' }}
+                                                                type={'money'}
+                                                                options={
+                                                                    {
+                                                                        maskType: 'BRL',
+                                                                        precision: 0,
+                                                                        separator: ',',
+                                                                        delimiter: '.',
+                                                                        unit: '',
+                                                                        withDDD: true,
+                                                                        signPosition: 'beforePrefix'
+                                                                    }
+                                                                }
+
+                                                                // dont forget to set the "value" and "onChangeText" props
+                                                                value={dinamikdata[item.id]['tutar']}
+                                                                onChangeText={text => {
+                                                                    dinamikdataregister(item.id, text, "tutar")
+                                                                }}
+                                                            />
+
+                                                        </View>
+                                                        {/* <Text>{valueFormattedWithSymbol}</Text> */}
+
                                                         <InputBoxNormal mt={true} label={"Açıklama"} inputOct={(val) => { dinamikdataregister(item.id, val, "aciklama") }} inputvalue={dinamikdata[item.id]['aciklama']}></InputBoxNormal>
 
                                                         {line()}
@@ -670,7 +656,7 @@ function App({ navigation }) {
                                                 keyExtractor={item => item.id}
                                                 ListHeaderComponent={() => <></>}
                                                 ListFooterComponent={() => <>
-                                                    <View style={{ flexDirection: 'row', width: '100%', justifyContent: 'space-between', alignItems: 'center' }}>
+                                                    <View style={{ marginBottom: 50, flexDirection: 'row', width: '100%', justifyContent: 'space-between', alignItems: 'center' }}>
                                                         <View style={{ width: '45%', justifyContent: 'center', alignItems: 'center' }}>
 
                                                             <BtnOne bgColor={colors_.color_green} h={40} label={"Yeni Form Ekle +"} onClick={() => { formControl(0) }}></BtnOne>
