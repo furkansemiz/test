@@ -61,6 +61,8 @@ target 'alp_holding' do
   pod 'RNFS', :path => '../node_modules/react-native-fs'
 
   
+  pod 'react-native-webview', :path => '../node_modules/react-native-webview'
+
   target 'alp_holdingTests' do
     inherit! :complete
     # Pods for testing

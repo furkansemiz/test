@@ -1,32 +1,31 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { View, StyleSheet, FlatList, Modal, Platform, Dimensions, RefreshControl, SafeAreaView } from 'react-native';
-import LActionBar from "../components/LActionBar";
-import LActionBarDetails from "../components/LActionBarDetails";
+import React, { useCallback, useEffect, useState } from 'react';
+import { View, FlatList, Modal, RefreshControl, SafeAreaView } from 'react-native';
+import LActionBar from "../../../components/LActionBar";
+import LActionBarDetails from "../../../components/LActionBarDetails";
 
-import Prp from "../components/Prp";
-import { drawerLabel } from '../staticData/tablesModel';
-import { lang_ } from '../staticData/tr';
+import Prp from "../../../components/Prp";
+import { drawerLabel } from '../../../staticData/tablesModel';
+import { lang_ } from '../../../staticData/tr';
 import { useSelector } from 'react-redux';
-import InputBoxSearch from "../components/InputBoxSearch";
-import { imagesearch } from '../staticData/ImagePath';
-import LCard from "../components/LCard";
-import LabelNormalTwo from "../components/LabelNormalTwo";
-import LabelNormal from "../components/LabelNormal";
-import LabelDetails from "../components/LabelDetails";
-import DataNull from "../components/DataNull";
+import InputBoxSearch from "../../../components/InputBoxSearch";
+import LCard from "../../../components/LCard";
+import LabelNormalTwo from "../../../components/LabelNormalTwo";
+import LabelNormal from "../../../components/LabelNormal";
+import LabelDetails from "../../../components/LabelDetails";
+import DataNull from "../../../components/DataNull";
 
-import BtnOne from "../components/BtnOne";
-import ModalYesNo from "../components/ModalYesNo";
-import ModalUpdDel from "../components/ModalUpdDel";
-import ModalAlert from "../components/ModalAlert";
-import DropdownP from "../components/DropdownP";
-import { colors_ } from '../staticData/ColorStyle';
-import { compBorder, compOpacity, lblSize } from '../staticData/SizeStyle';
-import { getFieldId, getFieldName, setDellGlobal, getObjectToArray, setProjeAdd, getUserAndProject } from '../config/ApiHelper';
-import { columns } from '../config/ApiTablesCol';
-import { urls } from '../config/ApiUrl';
-import { btnActionAdd, searchStateMulti,  user_token } from '../staticData/StaticVariableMethod';
-import { style_ } from '../staticData/Style';
+import BtnOne from "../../../components/BtnOne";
+import ModalYesNo from "../../../components/ModalYesNo";
+import ModalUpdDel from "../../../components/ModalUpdDel";
+import ModalAlert from "../../../components/ModalAlert";
+import DropdownP from "../../../components/DropdownP";
+import { colors_ } from '../../../staticData/ColorStyle';
+import { compBorder, compOpacity, lblSize } from '../../../staticData/SizeStyle';
+import { getFieldId, getFieldName, setDellGlobal, getObjectToArray, setProjeAdd, getUserAndProject } from '../../../config/ApiHelper';
+import { columns } from '../../../config/ApiTablesCol';
+import { urls } from '../../../config/ApiUrl';
+import { btnActionAdd, searchStateMulti, user_token } from '../../../staticData/StaticVariableMethod';
+import { style_ } from '../../../staticData/Style';
 
 const App = ({ navigation }) => {
 
@@ -140,7 +139,7 @@ const App = ({ navigation }) => {
   }, [])
 
   const searchFunc = useCallback((text) => {
-    const { data_} = searchStateMulti(text, columns.kullanici_name, columns.santiye_ad, projeTarget)
+    const { data_ } = searchStateMulti(text, columns.kullanici_name, columns.santiye_ad, projeTarget)
     setFilteredDataSource(data_)
     setSearch(text)
   }, [search])
@@ -175,7 +174,7 @@ const App = ({ navigation }) => {
               return <>
                 <LCard key={item.id}>
 
-                  <LabelDetails  mb={compBorder.mrgBottomComplete} label1={"#" + (item.id)} onClick={() => {
+                  <LabelDetails mb={compBorder.mrgBottomComplete} label1={"#" + (item.id)} onClick={() => {
                     setDinamikData(item)
                     setmodalyesnoupdatedel(true)
                   }}></LabelDetails>

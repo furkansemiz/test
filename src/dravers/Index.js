@@ -1,15 +1,15 @@
 import React, { } from 'react';
-import { View, TouchableOpacity, ScrollView, Text, SafeAreaView, Alert } from 'react-native';
+import { View, TouchableOpacity, ScrollView, Text, SafeAreaView, Alert} from 'react-native';
 
 import { createDrawerNavigator } from '@react-navigation/drawer';
 
-import Firmalar from './Firmalar';
-import Kullanicilar from './Kullanicilar';
-import MasrafDep from './MasrafDep';
-import MasrafMer from './MasrafMer';
-import OdemeListesi from './OdemeListesi';
-import Santiyeler from './Santiyeler';
-import KullaniciProjeEkle from './KullaniciProjeEkle';
+import Firmalar from './modulePayments/companies/Firmalar';
+import Kullanicilar from './modulePayments/users/Kullanicilar';
+import MasrafDep from './modulePayments/expenseDepart/MasrafDep';
+import MasrafMer from './modulePayments/costCenter/MasrafMer';
+import OdemeListesi from './modulePayments/payList/PayList';
+import Santiyeler from './modulePayments/constructionSites/Santiyeler';
+import KullaniciProjeEkle from './modulePayments/usersProjectAdd/UsersProjectAdd';
 import { useDispatch, useSelector } from 'react-redux';
 import { ActionsReducer_ } from '../store/actionState/ActionsReducer';
 import { drawerLabel, drawerName } from '../staticData/tablesModel';
@@ -64,23 +64,31 @@ function App() {
     return <SafeAreaView style={{ flex: 1 }}>
       <ScrollView nestedScrollEnabled={true} scrollIndicatorInsets={{ right: 1 }} style={{ width: '100%' }}>
 
-        <View style={{ width: '100%', height: 190 }}>
+        <View style={{ width: '100%', height: 190, marginBottom: 30 }}>
 
-          <View style={{ width: '100%', height: 160 }}>
+          <View style={{ marginBottom: 20, width: '100%', height: 160 }}>
             {imagelogo()}
           </View>
 
           <View style={{ width: '100%', height: 50, top: -20, justifyContent: 'center', alignItems: 'flex-start', paddingLeft: 10, borderBottomWidth: 0.2 }}>
             <Text style={{
+              marginBottom: 5,
               fontWeight: '500',
               fontSize: lblSize.labelSizeSm,
               color: colors_.color_red, color: "black", opacity: 0.7
             }}>Kullanıcı : {strParser(user_name(usersR), 22)}</Text>
             <Text style={{
+              marginBottom: 5,
               fontWeight: '500',
               fontSize: lblSize.labelSizeSm,
               color: colors_.color_red, color: "black", opacity: 0.7
             }}>Rol : {strParser(user_rol(usersR), 25) === roles.rol_I_ ? "Gözetleme Modu" : strParser(user_rol(usersR), 25)}</Text>
+            <Text style={{
+              marginBottom: 25,
+              fontWeight: '500',
+              fontSize: lblSize.labelSizeSm,
+              color: colors_.color_red, color: "black", opacity: 0.7
+            }}>App Sürüm : {strParser("1.0.6", 50)}</Text>
           </View>
 
         </View>
@@ -100,7 +108,7 @@ function App() {
     </SafeAreaView>
   }
 
-  return <Drawer.Navigator initialRouteName={drawerLabel.OdemeListesi}
+  return <Drawer.Navigator  initialRouteName={drawerLabel.OdemeListesi}
     drawerContent={props => <CustomDrawerContent {...props} />} screenOptions={{
       drawerPosition: 'left',
       headerShown: false,

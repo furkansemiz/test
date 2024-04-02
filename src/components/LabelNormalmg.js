@@ -1,7 +1,6 @@
 import React from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { colors_ } from '../staticData/ColorStyle';
-import { imagedots } from '../staticData/ImagePath';
 import { lblSize } from '../staticData/SizeStyle';
 
 const App = ({ img, label1 }) => {

@@ -1,7 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacity } from 'react-native';
 import { colors_ } from '../staticData/ColorStyle';
-import { imageright } from '../staticData/ImagePath';
 import { lblSize } from '../staticData/SizeStyle';
 
 const App = ({wd='30%', label, onClick }) => {

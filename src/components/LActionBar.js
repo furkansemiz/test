@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React from 'react';
 import { Dimensions, Text, TouchableOpacity, View } from 'react-native';
 import { colors_ } from '../staticData/ColorStyle';
 import { imagemenu } from '../staticData/ImagePath';

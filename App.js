@@ -8,18 +8,18 @@ import { SafeAreaView, StatusBar } from 'react-native';
 import { PaperProvider } from 'react-native-paper';
 
 const App = () => <>
-    <PaperProvider settings={{ rippleEffectEnabled: false }}>
-        <Provider store={store_}>
-            <PersistGate persistor={persistor}>
-                <NavigationContainer independent={true}>
-                    <SafeAreaView style={{ flex: 1 }}>
-                        <StatusBar barStyle={'default'}></StatusBar>
-                        <AppBase />
-                    </SafeAreaView>
-                </NavigationContainer>
-            </PersistGate>
-        </Provider>
-    </PaperProvider>
+        <PaperProvider settings={{ rippleEffectEnabled: true }}>
+            <Provider store={store_}>
+                <PersistGate persistor={persistor}>
+                    <NavigationContainer independent={true}>
+                        <SafeAreaView style={{ flex: 1 }}>
+                            <StatusBar barStyle={'default'}></StatusBar>
+                            <AppBase />
+                        </SafeAreaView>
+                    </NavigationContainer>
+                </PersistGate>
+            </Provider>
+        </PaperProvider>
 </>
 
 export default App

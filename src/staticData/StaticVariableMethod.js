@@ -3,8 +3,6 @@ import "intl";
 import "intl/locale-data/jsonp/tr";
 import { useCallback } from 'react';
 
-const dataPaymentMounth = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"]
-
 const defauldLang = {
     defauld: "defauld",
     tr: "tr_",
@@ -18,7 +16,6 @@ function validate(text) {
 }
 
 function strParser(params, len) { return params.length > len ? (params.substring(0, len) + "...") : params }
-
 
 function searchState(text, targetColName, getState) {
     let data_
@@ -157,7 +154,6 @@ export {
     userBtnAdd,
     odemeType,
     formModelOdeme,
-    dataPaymentMounth,
     validate,
     defauldLang,
     strParser,

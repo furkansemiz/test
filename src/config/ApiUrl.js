@@ -44,8 +44,10 @@ const urls =
 
     kullanici_rolleri: "kullanici-rolleri",
     sehirler: "sehirler",
+   
     login: "giris-yap",
     register: "kayit-ol",
+   
     odeme_ekle: "odeme-ekle",
     odeme_onay: "odeme-onay",
     odeme_red: "odeme-red",

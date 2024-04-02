@@ -14,7 +14,6 @@ const instance = axios.create()
 
 function urlCreate(params) {
     console.log("urlCreate " ,params.startsWith("http") ? params : linkPrefix + params);
-
     return params.startsWith("http") ? params : linkPrefix + params
 }
 

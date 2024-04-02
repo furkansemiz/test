@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import Dravers from "../dravers/Index";
-import Login from "../dravers/Login";
+import Login from "../authNavs/login/Login";
 import DocumentPicker, { types } from 'react-native-document-picker'
 import LActionBarDetails from "../components/LActionBarDetails";
 import ModalSelectFiles from "../components/ModalSelectFiles";

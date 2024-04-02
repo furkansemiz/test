@@ -1,32 +1,30 @@
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
-import { View, StyleSheet, FlatList, Modal, Dimensions, Platform, RefreshControl, SafeAreaView, Text } from 'react-native';
-import LActionBar from "../components/LActionBar";
-import LActionBarDetails from "../components/LActionBarDetails";
+import React, { useCallback, useEffect,  useState } from 'react';
+import { View, FlatList, Modal, RefreshControl, SafeAreaView } from 'react-native';
+import LActionBar from "../../../components/LActionBar";
+import LActionBarDetails from "../../../components/LActionBarDetails";
 
-import Prp from "../components/Prp";
-import { drawerLabel } from '../staticData/tablesModel';
-import { lang_ } from '../staticData/tr';
+import Prp from "../../../components/Prp";
+import { drawerLabel } from '../../../staticData/tablesModel';
+import { lang_ } from '../../../staticData/tr';
 import { useSelector } from 'react-redux';
-import InputBoxSearch from "../components/InputBoxSearch";
-import { imagesearch } from '../staticData/ImagePath';
-import LCard from "../components/LCard";
-import LabelNormalTwo from "../components/LabelNormalTwo";
-import LabelDetails from "../components/LabelDetails";
-import DataNull from "../components/DataNull";
-import { style_ } from '../staticData/Style';
+import InputBoxSearch from "../../../components/InputBoxSearch";
+import LCard from "../../../components/LCard";
+import LabelNormalTwo from "../../../components/LabelNormalTwo";
+import LabelDetails from "../../../components/LabelDetails";
+import DataNull from "../../../components/DataNull";
 
-import BtnOne from "../components/BtnOne";
-import ModalYesNo from "../components/ModalYesNo";
-import ModalUpdDel from "../components/ModalUpdDel";
-import ModalAlert from "../components/ModalAlert";
-import InputBoxNormal from "../components/InputBoxNormal";
-import { colors_ } from '../staticData/ColorStyle';
-import { compBorder } from '../staticData/SizeStyle';
-import { getFirmalarAll, setDellGlobal, setFirmaAdd } from '../config/ApiHelper';
-import { columns } from '../config/ApiTablesCol';
-import { urls } from '../config/ApiUrl';
-import { btnActionAdd,  searchStateMulti, strParser, user_rol, user_token } from '../staticData/StaticVariableMethod';
-
+import BtnOne from "../../../components/BtnOne";
+import ModalYesNo from "../../../components/ModalYesNo";
+import ModalUpdDel from "../../../components/ModalUpdDel";
+import ModalAlert from "../../../components/ModalAlert";
+import InputBoxNormal from "../../../components/InputBoxNormal";
+import { colors_ } from '../../../staticData/ColorStyle';
+import { compBorder } from '../../../staticData/SizeStyle';
+import { getDepartmanlarAll, setDellGlobal, setDepartmanAdd } from '../../../config/ApiHelper';
+import { columns } from '../../../config/ApiTablesCol';
+import { urls } from '../../../config/ApiUrl';
+import { btnActionAdd, searchState, user_rol, user_token } from '../../../staticData/StaticVariableMethod'
+import { style_ } from '../../../staticData/Style';
 
 const App = ({ navigation }) => {
 
@@ -46,24 +44,16 @@ const App = ({ navigation }) => {
   const [search, setSearch] = useState('');
   const [filteredDataSource, setFilteredDataSource] = useState([]);
 
-  const [firmaName, setfirmaName] = React.useState("");
-  const [firmaVkn, setfirmaVkn] = React.useState("");
-  const [firmalar, setFirmalar] = useState([])
-
-  useLayoutEffect(() => {
-    console.log("useLayoutEffect");
-  })
+  const [departmanName, setDepartmanName] = React.useState("");
+  const [departmanlar, setDepartmanlar] = useState([])
 
   useEffect(() => {
-    console.log("useEffect");
-
     const subscribeFocus = navigation.addListener('focus', async () => {
-
       setLoading(true)
-      getFirmalarAll_()
+      getDepartmanlarAll_()
     })
     const subscribeBlur = navigation.addListener('blur', () => {
-      setFirmalar([])
+      setDepartmanlar([])
       stateClear()
     })
     return () => {
@@ -72,20 +62,21 @@ const App = ({ navigation }) => {
     }
   }, [navigation])
 
-  async function getFirmalarAll_() {
-    const resp = await getFirmalarAll()
-    setFilteredDataSource(() => { return [] })
+  async function getDepartmanlarAll_() {
+    const resp = await getDepartmanlarAll()
+    setFilteredDataSource(() => {
+      return []
+    })
     setLoading(false)
-    setFirmalar(resp)
+    setDepartmanlar(resp)
     setFilteredDataSource(resp)
     stateClear()
     setRefreshing(false)
   }
 
-  async function firmalarAdd(firmaName_, firmaVkn_, edit) {
-
-    if (firmaName_ === "" || firmaVkn_ === "") {
-      setmodalalertmsg("Formda boş değer olamaz.")
+  async function departmanAdd(departmanName, edit) {
+    if (departmanName === "") {
+      setmodalalertmsg("Departman Adı boş olamaz.")
       setmodalalert(true)
       return
     }
@@ -94,42 +85,40 @@ const App = ({ navigation }) => {
 
     setLoading(true)
 
-    const resp = await setFirmaAdd(usersToken, user_token(usersR), firmaName_, firmaVkn_, !edit ? urls.firma_ekle : urls.firma_duzenle + dinamikData[columns.id])
+    const resp = await setDepartmanAdd(usersToken, user_token(usersR), departmanName, !edit ? urls.departman_ekle : urls.departman_duzenle + dinamikData[columns.id])
 
     if (Number(resp[columns.sonuc]) === 1) {
       stateClear()
-      getFirmalarAll_()
+      getDepartmanlarAll_()
     } else {
       return { apiStatus: 0 }
     }
   }
 
-  async function firmaDel(item) {
+  async function departmanDel(item) {
     stateClear()
     setLoading(true)
-    const resp = await setDellGlobal(usersToken, user_token(usersR), urls.firma_sil + item[columns.id])
+    const resp = await setDellGlobal(usersToken, user_token(usersR), urls.departman_sil + item[columns.id])
     if (Number(resp[columns.sonuc]) === 1) {
-      getFirmalarAll_()
+      getDepartmanlarAll_()
     } else {
       return { apiStatus: 0 }
     }
   }
 
   function stateClear() {
-    setfirmaName("")
-    setfirmaVkn("")
+    setDepartmanName("")
     setSearch("")
   }
 
-  const [refreshing, setRefreshing] = useState(false)
+  const [refreshing, setRefreshing] = useState(false); // Yenileme durumu
 
-  // Yenileme fonksiyonu
   const onRefresh = () => {
     setRefreshing(true);
     setTimeout(() => {
-      getFirmalarAll_()
+      getDepartmanlarAll_()
     }, 1000)
-  }
+  };
 
   const addClick = useCallback(() => {
     setmodalEditMode(false)
@@ -137,20 +126,20 @@ const App = ({ navigation }) => {
   }, [])
 
   const searchFunc = useCallback((text) => {
-    const { data_} = searchStateMulti(text, columns.firma_ad, columns.firma_vkn, firmalar)
+    const { data_ } = searchState(text, columns.departman_adi, departmanlar)
     setFilteredDataSource(data_)
     setSearch(text)
   }, [search])
 
-  return <SafeAreaView style={style_.viewParent}>
+  return <SafeAreaView style={style_.viewContainer}>
 
-    <LActionBar add={btnActionAdd(usersR)} navigation={navigation} label={drawerLabel.Firmalar} addClick={addClick} />
+    <LActionBar add={btnActionAdd(usersR)} navigation={navigation} label={drawerLabel.MasrafDep} addClick={addClick} />
 
     <View style={style_.containerBody}>
 
       <View style={style_.containerTop}>
 
-        <InputBoxSearch searchParamA={"Firma Ara"} searchValue={search} searchFunc={searchFunc} />
+        <InputBoxSearch searchParamA={"Masraf Departmanı Ara"} searchValue={search} searchFunc={searchFunc} />
 
       </View>
 
@@ -172,17 +161,13 @@ const App = ({ navigation }) => {
               return <>
                 <LCard key={item.id}>
 
-                  <LabelDetails mb={compBorder.mrgBottomComplete} label1={"#" + (item.id + 1)} onClick={() => {
+                  <LabelDetails  mb={compBorder.mrgBottomComplete} label1={"#" + (item.id + 1)} onClick={() => {
                     setDinamikData(item)
                     setmodalyesnoupdatedel(true)
                   }}></LabelDetails>
 
-                  <View style={{ width: Dimensions.get('window').width - 40 }}>
-
-                    <LabelNormalTwo lWd='25%' label1={"Firma Adı"} label2={item[columns.firma_ad]} colors__={colors_.color_theme}></LabelNormalTwo>
-
-                    <LabelNormalTwo lWd='25%' label1={"Firma vkn"} label2={item[columns.firma_vkn]} colors__={colors_.color_theme}></LabelNormalTwo>
-
+                  <View style={{ width: '100%' }}>
+                    <LabelNormalTwo lWd='35%' label1={"Departman Adı"} label2={item[columns.departman_adi]} colors__={colors_.color_theme}></LabelNormalTwo>
                   </View>
 
                 </LCard>
@@ -193,6 +178,7 @@ const App = ({ navigation }) => {
             ListFooterComponent={() => <></>}
           />
         }
+
       </View>
 
     </View>
@@ -219,18 +205,16 @@ const App = ({ navigation }) => {
               return false
             })
           }}
-          label={modalEditMode ? "Firmayı Düzenle" : "Firma Ekle"} />
+          label={modalEditMode ? "Departmanı Düzenle" : "Departman Ekle"} />
 
         <View style={style_.viewParentModal}>
 
-          <InputBoxNormal label={"Firma Adı"} inputOct={(val) => { setfirmaName(val) }} inputvalue={firmaName}></InputBoxNormal>
-
-          <InputBoxNormal label={"Firma Vkn"} inputOct={(val) => { setfirmaVkn(val) }} inputvalue={firmaVkn}></InputBoxNormal>
+          <InputBoxNormal label={"Departman Adı"} inputOct={(val) => { setDepartmanName(val) }} inputvalue={departmanName}></InputBoxNormal>
 
           <View style={{ width: '100%', justifyContent: 'center', alignItems: 'center', marginBottom: 50, top: 10 }}>
             <View style={{ width: '95%', justifyContent: 'center', alignItems: 'center' }}>
-              <BtnOne h={40} label={modalEditMode ? "Firma Düzenle" : "Firma Ekle"} onClick={() => {
-                firmalarAdd(firmaName, firmaVkn, modalEditMode)
+              <BtnOne h={40} label={modalEditMode ? "Masraf Departmanı Düzenle" : "Masraf Departmanı Ekle"} onClick={() => {
+                departmanAdd(departmanName, modalEditMode)
               }}></BtnOne>
             </View>
           </View>
@@ -247,8 +231,7 @@ const App = ({ navigation }) => {
       loading={modalyesnoupdatedel}
       btnUpdate={() => {
         setmodalyesnoupdatedel(() => {
-          setfirmaName(dinamikData[columns.firma_ad])
-          setfirmaVkn(dinamikData[columns.firma_vkn])
+          setDepartmanName(dinamikData[columns.departman_adi])
           setmodalEditMode(true)
           setmodalAddData(true)
           return false
@@ -267,10 +250,9 @@ const App = ({ navigation }) => {
       btnNo={() => { setmodalyesno(false) }}
       btnYes={() => {
         setmodalyesno(false)
-        firmaDel(dinamikData)
+        departmanDel(dinamikData)
       }}></ModalYesNo>
 
   </SafeAreaView>
 }
-
 export default App;

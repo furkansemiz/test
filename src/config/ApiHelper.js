@@ -18,6 +18,8 @@ const getUserAndProject = async () => { return await Promise.all([CommonAPI.get(
 
 const getmasrafMerDepAll = async (user_proje_link) => { return await Promise.all([CommonAPI.get(urls.masraf_merkezleri), CommonAPI.get(urls.departman_getir_all), CommonAPI.get(user_proje_link)]) }
 
+// const getIslemler = async (operationUrl) => { return await Promise.all([CommonAPI.get(operationUrl)]) }
+
 const getIslemler = async (operationUrl) => { return await Promise.all([CommonAPI.get(operationUrl), CommonAPI.get(urls.masraf_merkezleri), CommonAPI.get(urls.departman_getir_all), CommonAPI.get(urls.kullanici_all)]) }
 
 const setLogin = async (_token, firebaseToken, email, password, urls) => {
@@ -90,6 +92,7 @@ const setOdemeOnay = async (_token, token, user_id, rol, yonetim, redSebebi = ""
     formData.append(columns.yonetim, yonetim)
     redSebebi !== "" && formData.append(columns.red_sebep, redSebebi)
     console.log("formData : ", formData);
+    console.log("formData : ", urls);
     return (await CommonAPI.post(urls, formData)).data
 }
 

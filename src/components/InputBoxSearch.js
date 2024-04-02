@@ -3,7 +3,6 @@ import React from "react";
 import { Image, View } from "react-native";
 import { TextInput } from 'react-native-paper';
 import { colors_ } from "../staticData/ColorStyle";
-import { imagesearch } from "../staticData/ImagePath";
 
 const App = React.memo(({ searchFunc, searchParamA, searchValue, sc = false, img = true }) => {
   console.log("search re-render");

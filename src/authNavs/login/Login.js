@@ -1,18 +1,18 @@
 import React, { useState } from 'react';
 import { View, Text, Modal, StyleSheet, ScrollView, Dimensions } from 'react-native';
 
-import Prp from "../components/Prp";
-import { lang_ } from '../staticData/tr';
-import { colors_ } from '../staticData/ColorStyle';
+import Prp from "../../components/Prp";
+import { lang_ } from '../../staticData/tr';
+import { colors_ } from '../../staticData/ColorStyle';
 import { useDispatch } from 'react-redux';
-import { imagekullanici, imagelogo, imagemail, imagepassword } from '../staticData/ImagePath';
-import InputBoxNormalimg from "../components/InputBoxNormalimg";
-import BtnOne from "../components/BtnOne";
-import { ActionsReducer_ } from '../store/actionState/ActionsReducer';
-import ModalAlert from "../components/ModalAlert";
-import { setLogin } from '../config/ApiHelper';
-import { urls } from '../config/ApiUrl';
-import { columns } from '../config/ApiTablesCol';
+import { imagekullanici, imagelogo, imagemail, imagepassword } from '../../staticData/ImagePath';
+import InputBoxNormalimg from "../../components/InputBoxNormalimg";
+import BtnOne from "../../components/BtnOne";
+import { ActionsReducer_ } from '../../store/actionState/ActionsReducer';
+import ModalAlert from "../../components/ModalAlert";
+import { setLogin } from '../../config/ApiHelper';
+import { urls } from '../../config/ApiUrl';
+import { columns } from '../../config/ApiTablesCol';
 
 const App = ({ navigation, route }) => {
 

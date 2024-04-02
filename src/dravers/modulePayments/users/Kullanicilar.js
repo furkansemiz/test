@@ -1,34 +1,34 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { View, StyleSheet, FlatList, Modal, Dimensions, ScrollView, Platform, RefreshControl, SafeAreaView } from 'react-native';
-import LActionBar from "../components/LActionBar";
-import LActionBarDetails from "../components/LActionBarDetails";
+import React, { useCallback, useEffect,  useState } from "react";
+import { View, FlatList, Modal, Dimensions, ScrollView, RefreshControl, SafeAreaView } from "react-native";
+import LActionBar from "../../../components/LActionBar";
+import LActionBarDetails from "../../../components/LActionBarDetails";
 
-import Prp from "../components/Prp";
-import { drawerLabel } from '../staticData/tablesModel';
-import { lang_ } from '../staticData/tr';
-import { useSelector } from 'react-redux';
-import InputBoxSearch from "../components/InputBoxSearch";
-import DataNull from "../components/DataNull";
+import Prp from "../../../components/Prp";
+import { drawerLabel } from "../../../staticData/tablesModel";
+import { lang_ } from "../../../staticData/tr";
+import { useSelector } from "react-redux";
+import InputBoxSearch from "../../../components/InputBoxSearch";
+import DataNull from "../../../components/DataNull";
 
-import { imagekullanici, imagesearch } from '../staticData/ImagePath';
-import LCard from "../components/LCard";
-import LabelNormalTwo from "../components/LabelNormalTwo";
-import LabelNormal from "../components/LabelNormal";
-import LabelDetailsImg from "../components/LabelDetailsImg";
-import DropdownP from "../components/DropdownP";
+import { imagekullanici} from "../../../staticData/ImagePath";
+import LCard from "../../../components/LCard";
+import LabelNormalTwo from "../../../components/LabelNormalTwo";
+import LabelNormal from "../../../components/LabelNormal";
+import LabelDetailsImg from "../../../components/LabelDetailsImg";
+import DropdownP from "../../../components/DropdownP";
 
-import BtnOne from "../components/BtnOne";
-import ModalYesNo from "../components/ModalYesNo";
-import ModalUpdDel from "../components/ModalUpdDel";
-import ModalAlert from "../components/ModalAlert";
-import InputBoxNormal from "../components/InputBoxNormal";
-import { colors_ } from '../staticData/ColorStyle';
-import { getKullaniciAll, setDellGlobal, setKullaniciAdd } from '../config/ApiHelper';
-import { columns } from '../config/ApiTablesCol';
-import { urls } from '../config/ApiUrl';
-import { compBorder, compOpacity, lblSize } from '../staticData/SizeStyle';
-import { btnActionAdd, searchStateMulti, strParser, user_rol, user_token } from '../staticData/StaticVariableMethod';
-import { style_ } from '../staticData/Style';
+import BtnOne from "../../../components/BtnOne";
+import ModalYesNo from "../../../components/ModalYesNo";
+import ModalUpdDel from "../../../components/ModalUpdDel";
+import ModalAlert from "../../../components/ModalAlert";
+import InputBoxNormal from "../../../components/InputBoxNormal";
+import { colors_ } from "../../../staticData/ColorStyle";
+import { getKullaniciAll, setDellGlobal, setKullaniciAdd } from "../../../config/ApiHelper";
+import { columns } from "../../../config/ApiTablesCol";
+import { urls } from "../../../config/ApiUrl";
+import { compBorder, compOpacity, lblSize } from "../../../staticData/SizeStyle";
+import { btnActionAdd, searchStateMulti, strParser, user_rol, user_token } from "../../../staticData/StaticVariableMethod";
+import { style_ } from "../../../staticData/Style";
 
 const App = ({ navigation }) => {
 
@@ -45,7 +45,7 @@ const App = ({ navigation }) => {
   const [modalalertmsg, setmodalalertmsg] = useState("")
   const [dinamikData, setDinamikData] = useState([])
 
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState("");
   const [filteredDataSource, setFilteredDataSource] = useState([]);
 
   const [kullaniciName, setKullaniciName] = React.useState("");
@@ -58,12 +58,12 @@ const App = ({ navigation }) => {
 
   useEffect(() => {
 
-    const subscribeFocus = navigation.addListener('focus', async () => {
+    const subscribeFocus = navigation.addListener("focus", async () => {
       setLoading(true)
       getKullanicilarAll_()
     })
 
-    const subscribeBlur = navigation.addListener('blur', () => {
+    const subscribeBlur = navigation.addListener("blur", () => {
       setKullanicilar([])
       stateClear()
     })
@@ -173,7 +173,7 @@ const App = ({ navigation }) => {
               />
             }
             data={filteredDataSource}
-            style={{ flex: 1, width: '100%' }}
+            style={{ flex: 1, width: "100%" }}
             renderItem={({ item, index }) => {
               return <>
                 <LCard key={item.id}>
@@ -183,10 +183,10 @@ const App = ({ navigation }) => {
                     setmodalyesnoupdatedel(true)
                   }}></LabelDetailsImg>
 
-                  <View style={{ width: Dimensions.get('window').width - 40 }}>
-                    <LabelNormalTwo lWd='25%' label1={"Ad Soyad"} label2={item[columns.kullanici_name]} colors__={colors_.color_theme}></LabelNormalTwo>
-                    <LabelNormalTwo lWd='25%' label1={"E-mail"} label2={item[columns.kullanici_email]} colors__={colors_.color_theme}></LabelNormalTwo>
-                    <LabelNormalTwo lWd='25%' label1={"Rolü"} label2={item[columns.kullanici_rol]} colors__={colors_.color_theme}></LabelNormalTwo>
+                  <View style={{ width: Dimensions.get("window").width - 40 }}>
+                    <LabelNormalTwo lWd="25%" label1={"Ad Soyad"} label2={item[columns.kullanici_name]} colors__={colors_.color_theme}></LabelNormalTwo>
+                    <LabelNormalTwo lWd="25%" label1={"E-mail"} label2={item[columns.kullanici_email]} colors__={colors_.color_theme}></LabelNormalTwo>
+                    <LabelNormalTwo lWd="25%" label1={"Rolü"} label2={item[columns.kullanici_rol]} colors__={colors_.color_theme}></LabelNormalTwo>
                   </View>
 
                 </LCard>
@@ -212,7 +212,7 @@ const App = ({ navigation }) => {
 
         <LActionBarDetails
           editMode={modalEditMode}
-          fw='bold'
+          fw="bold"
           navigation={() => {
             stateClear()
             setmodalAddData(false)
@@ -227,9 +227,9 @@ const App = ({ navigation }) => {
 
         <View style={style_.viewParentModal}>
 
-          <ScrollView nestedScrollEnabled={true} scrollIndicatorInsets={{ right: 1 }} style={{ width: '100%', marginBottom: 50 }}>
+          <ScrollView nestedScrollEnabled={true} scrollIndicatorInsets={{ right: 1 }} style={{ width: "100%", marginBottom: 50 }}>
 
-            <LabelNormal label1={"Kullanıcı Bilgileri"} fw='normal' fontsize={lblSize.labelSizeSmX} op={compOpacity.opac} mb={compBorder.mrgBottomComplete}></LabelNormal>
+            <LabelNormal label1={"Kullanıcı Bilgileri"} fw="normal" fontsize={lblSize.labelSizeSmX} op={compOpacity.opac} mb={compBorder.mrgBottomComplete}></LabelNormal>
 
             <InputBoxNormal label={"Ad Soyad"} inputOct={(val) => { setKullaniciName(val) }} inputvalue={kullaniciName}></InputBoxNormal>
 
@@ -241,8 +241,8 @@ const App = ({ navigation }) => {
 
             {kullaniciRoller && <DropdownP dataDefauld={kullaniciRole === "" ? "Rol Seçiniz" : kullaniciRole} mb={compBorder.mrgBottomComplete} data={kullaniciRoller} onChange={(index, val) => { setKullaniciRole(val) }} />}
 
-            <View style={{ width: '100%', justifyContent: 'center', alignItems: 'center', marginBottom: 50, top: 10 }}>
-              <View style={{ width: '95%', justifyContent: 'center', alignItems: 'center' }}>
+            <View style={{ width: "100%", justifyContent: "center", alignItems: "center", marginBottom: 50, top: 10 }}>
+              <View style={{ width: "95%", justifyContent: "center", alignItems: "center" }}>
                 <BtnOne h={40} label={modalEditMode ? "Kullanıcıyı Düzenle" : "Kullanıcıyı Ekle"} onClick={() => {
                   kullaniciAdd(kullaniciName, kullaniciEmail, kullaniciPass, kullaniciRole, modalEditMode)
                 }}></BtnOne>
